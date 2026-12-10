@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import { useIsAdmin, usePendingCount } from '../../store/hooks';
-import { useAppStore } from '../../store/store';
 import type { ComponentType, ReactNode } from 'react';
 
 interface Item {
@@ -36,7 +35,6 @@ interface Item {
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const isAdmin = useIsAdmin();
   const pending = usePendingCount();
-  const storageMode = useAppStore((s) => s.storageMode);
   const location = useLocation();
 
   const main: Item[] = [
@@ -92,12 +90,6 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
           <ul>{admin.map(renderItem)}</ul>
         </nav>
       )}
-      <div className="sidebar-foot">
-        <strong>デモ環境</strong>
-        <div style={{ marginTop: 4 }}>
-          {storageMode === 'indexeddb' ? 'データはこのブラウザだけに保存' : 'このブラウザでは保存できません（再読み込みで元に戻ります）'}
-        </div>
-      </div>
     </aside>
   );
 }

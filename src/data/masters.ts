@@ -218,7 +218,7 @@ export const DEFAULT_USER_ID = 'u01';
 export const DEMO_GENERAL_USER_ID = 'u02';
 
 export const DEFAULT_SETTINGS: Settings = {
-  orgName: '',
+  orgName: '松本グループ',
   systemName: '施設予約システム',
   openTime: 8 * 60,
   closeTime: 21 * 60,

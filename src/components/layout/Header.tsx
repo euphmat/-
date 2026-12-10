@@ -9,6 +9,9 @@ import { Dropdown } from '../ui/Dropdown';
 import { GlobalSearch } from './GlobalSearch';
 import { UserSwitchModal } from './UserSwitchModal';
 
+/** 左上のロゴ（架空のグループ名の欧文ロゴタイプ） */
+const BRAND_MARK = 'Matsumoto';
+
 export function Header({ onToggleSidebar, sidebarOpen }: { onToggleSidebar: () => void; sidebarOpen: boolean }) {
   const settings = useAppStore((s) => s.settings);
   const user = useCurrentUser();
@@ -19,20 +22,24 @@ export function Header({ onToggleSidebar, sidebarOpen }: { onToggleSidebar: () =
 
   return (
     <header className="app-header">
-      {/* サイドバーを常時表示しない幅（1024px 以下）でだけ表示するメニューボタン */}
+      {/* サイドバーの開閉 */}
       <button
         type="button"
         className="icon-btn drawer-toggle"
         onClick={onToggleSidebar}
         aria-label={sidebarOpen ? 'メニューを閉じる' : 'メニューを開く'}
+        title={sidebarOpen ? 'メニューを閉じる' : 'メニューを開く'}
         aria-controls="app-sidebar"
         aria-expanded={sidebarOpen}
+        data-testid="sidebar-toggle"
       >
         <Menu />
       </button>
-      <Link to="/" className="brand" aria-label={[settings.orgName, settings.systemName, 'ホーム'].filter(Boolean).join(' ')}>
-        <span className="brand-wordmark">{settings.systemName}</span>
-        {settings.orgName && <span className="brand-org">{settings.orgName}</span>}
+      <Link to="/" className="brand" aria-label={[BRAND_MARK, settings.orgName, settings.systemName, 'ホーム'].filter(Boolean).join(' ')}>
+        <span className="brand-mark" aria-hidden="true">
+          {BRAND_MARK}
+        </span>
+        <span className="brand-name">{[settings.orgName, settings.systemName].filter(Boolean).join(' ')}</span>
       </Link>
 
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />

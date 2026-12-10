@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Headphones, Info, LayoutList, Map as MapIcon, Megaphone, Paperclip, X } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Headphones, LayoutList, Map as MapIcon, Megaphone, Paperclip } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { HomeHero } from '../components/home/HomeHero';
@@ -17,7 +17,6 @@ import { matchRoom } from './roomFilter';
 import { criteriaToParams, defaultCriteria, lastSite, rememberSite, type SearchCriteria } from './searchParams';
 
 type View = 'day' | 'week' | 'month';
-const BANNER_KEY = 'mrs.demoBannerClosed';
 
 export function HomePage() {
   useDocumentTitle('ホーム');
@@ -40,13 +39,6 @@ export function HomePage() {
   const [view, setView] = useState<View>('day');
   const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [bannerClosed, setBannerClosed] = useState(() => {
-    try {
-      return localStorage.getItem(BANNER_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
 
   const update = (patch: Partial<SearchCriteria>) => {
     if (patch.site) rememberSite(patch.site);
@@ -87,31 +79,6 @@ export function HomePage() {
 
   return (
     <div className="page home">
-      {!bannerClosed && (
-        <div className="demo-banner" role="note">
-          <Info aria-hidden="true" />
-          <span>
-            <strong style={{ marginRight: 10 }}>デモ環境</strong>
-            右上のメニューで利用者（一般／管理者）を切り替えられます。データはこのブラウザだけに保存されます。
-          </span>
-          <button
-            type="button"
-            className="icon-btn icon-btn-sm"
-            style={{ marginLeft: 'auto' }}
-            aria-label="お知らせを閉じる"
-            onClick={() => {
-              setBannerClosed(true);
-              try {
-                localStorage.setItem(BANNER_KEY, '1');
-              } catch {
-                /* noop */
-              }
-            }}
-          >
-            <X />
-          </button>
-        </div>
-      )}
 
       <HomeHero />
 

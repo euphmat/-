@@ -4,12 +4,26 @@ import { go, openApp, reserveFirstFreeRoom, submitReservation, toast, TOMORROW }
 test.describe('予約の基本操作', () => {
   test('ホーム画面が表示され、主要な情報が読み込まれる', async ({ page }) => {
     await openApp(page, '/');
-    await expect(page.getByRole('link', { name: /施設予約システム ホーム/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Matsumoto 松本グループ 施設予約システム ホーム' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'お知らせ' })).toBeVisible();
     // サイドバーから空室検索へ
     await page.locator('#app-sidebar').getByRole('link', { name: '会議室を予約' }).click();
     await expect(page.getByRole('heading', { name: '会議室を探す' })).toBeVisible();
     await expect(page.locator('[data-testid^="result-"]').first()).toBeVisible();
+  });
+
+  test('メニューボタンでサイドバーを開閉でき、状態は再読み込み後も残る', async ({ page }) => {
+    await openApp(page, '/');
+    const toggle = page.getByTestId('sidebar-toggle');
+    const sidebar = page.locator('#app-sidebar');
+    await expect(sidebar).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(sidebar).toBeHidden();
+    await page.reload();
+    await expect(sidebar).toBeHidden();
+    await page.getByTestId('sidebar-toggle').click();
+    await expect(sidebar).toBeVisible();
   });
 
   test('空室を検索して予約し、予約一覧・再読み込み後も残っている', async ({ page }) => {

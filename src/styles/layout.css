@@ -11,8 +11,7 @@
   align-items: center;
   gap: 12px;
   height: var(--header-h);
-  /* 左端はサイドバーのメニューアイコンと位置をそろえる */
-  padding: 0 16px 0 22px;
+  padding: 0 16px 0 12px;
   background: linear-gradient(90deg, #0a4597 0%, #0b4ea2 55%, #0d56b2 100%);
   color: #fff;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 2px 8px rgba(6, 44, 99, 0.18);
@@ -27,33 +26,36 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
+  margin-left: 6px;
   min-width: 0;
   color: #fff !important;
   text-decoration: none !important;
 }
-/* 左上のロゴ（システム名を太字のロゴタイプとして表示） */
-.brand-wordmark {
+/* 左上のロゴ: 太い欧文ロゴタイプ + 区切り線 + グループ名・システム名 */
+.brand-mark {
+  flex: none;
+  font-family: 'Helvetica Neue', Helvetica, Arial, 'Segoe UI', sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  /* 文字の詰めで右端が窮屈に見えないよう少し戻す */
+  padding-right: 0.05em;
+  transform: translateY(-1px);
+}
+.brand-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 22px;
-  font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
-  font-feature-settings: 'palt' 1;
-}
-.brand-org {
-  flex: none;
-  padding-left: 14px;
-  border-left: 1px solid rgba(255, 255, 255, 0.4);
-  font-size: 15px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 17px;
   font-weight: 500;
-  line-height: 22px;
+  line-height: 24px;
   letter-spacing: 0.04em;
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.94);
+  color: rgba(255, 255, 255, 0.96);
 }
 .drawer-toggle {
   flex: none;
@@ -285,18 +287,6 @@
   line-height: 20px;
   text-align: center;
 }
-.sidebar-foot {
-  margin: 18px 16px 0;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  font-size: 12px;
-  color: var(--c-text-3);
-}
-.sidebar-foot strong {
-  color: var(--c-text-2);
-}
 
 /* ===== Main ===== */
 .main {
@@ -332,31 +322,35 @@
   margin-left: auto;
 }
 
-.demo-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  margin-bottom: 18px;
-  border-radius: var(--radius);
-  background: #fffbea;
-  border: 1px solid #f5df9a;
-  color: #6b4e00;
-  font-size: 13px;
-}
-.demo-banner svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
 
 /* ===== Responsive ===== */
 .sidebar-backdrop {
   display: none;
 }
-.only-mobile,
-.app-header .drawer-toggle {
+.only-mobile {
   display: none !important;
+}
+
+/* PC 幅でサイドバーを畳んだとき */
+.sidebar-col,
+.sidebar {
+  transition:
+    width 0.22s var(--ease),
+    transform 0.22s var(--ease);
+}
+@media (min-width: 1025px) {
+  .app-body[data-collapsed='true'] .sidebar-col {
+    width: 0;
+    border-right-color: transparent;
+  }
+  .app-body[data-collapsed='true'] .sidebar {
+    transform: translateX(-100%);
+    /* 畳んでいる間は読み上げ・Tab 移動の対象から外す（アニメーション後に非表示） */
+    visibility: hidden;
+    transition:
+      transform 0.22s var(--ease),
+      visibility 0s linear 0.22s;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -366,12 +360,6 @@
 }
 
 @media (max-width: 1024px) {
-  .app-header {
-    padding-left: 12px;
-  }
-  .app-header .drawer-toggle {
-    display: inline-grid !important;
-  }
   .sidebar-col {
     width: 0;
     border: 0;
@@ -435,10 +423,10 @@
   .header-search[data-open='true'] > svg {
     left: 24px;
   }
-  .brand-wordmark {
-    font-size: 18px;
+  .brand-mark {
+    font-size: 22px;
   }
-  .brand-org {
+  .brand-name {
     display: none;
   }
   .header-user-text {

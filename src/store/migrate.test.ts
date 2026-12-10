@@ -33,6 +33,26 @@ describe('migrateLegacyNames', () => {
     expect(res.data.notices.filter((n) => n.id !== 'ntc_006')).toEqual(legacy.notices.filter((n) => n.id !== 'ntc_006'));
   });
 
+  it('fills in the default organization name once for data saved before it existed', () => {
+    const data = generateDemoData(now);
+    const legacy = { ...data, settings: { ...data.settings, orgName: '' }, meta: { schemaVersion: data.meta.schemaVersion, seededOn: data.meta.seededOn } };
+    const res = migrateLegacyNames(legacy);
+    expect(res.keys.sort()).toEqual(['meta', 'settings']);
+    expect(res.data.settings.orgName).toBe(DEFAULT_SETTINGS.orgName);
+    expect(res.data.meta.orgNameApplied).toBe(true);
+    // 2 回目以降は、管理者が空欄にした組織名をそのまま残す
+    const cleared = { ...res.data, settings: { ...res.data.settings, orgName: '' } };
+    expect(migrateLegacyNames(cleared).data.settings.orgName).toBe('');
+  });
+
+  it('keeps an organization name saved by an earlier version', () => {
+    const data = generateDemoData(now);
+    const legacy = { ...data, settings: { ...data.settings, orgName: '本社' }, meta: { schemaVersion: data.meta.schemaVersion, seededOn: data.meta.seededOn } };
+    const res = migrateLegacyNames(legacy);
+    expect(res.keys).toEqual(['meta']);
+    expect(res.data.settings.orgName).toBe('本社');
+  });
+
   it('keeps a system name that an administrator chose', () => {
     const data = generateDemoData(now);
     const custom = { ...data, settings: { ...data.settings, systemName: '会議室・設備予約' } };

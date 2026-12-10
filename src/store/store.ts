@@ -137,6 +137,15 @@ export function migrateLegacyNames(data: AppData): { data: AppData; keys: Simple
     next = { ...next, settings: { ...next.settings, systemName: current } };
     keys.push('settings');
   }
+  // 組織名の既定値がなかった頃のデータ: 空欄のままなら既定の組織名を入れる（1 回だけ。後で管理者が空欄にした場合は残す）
+  if (!data.meta?.orgNameApplied) {
+    if (!data.settings.orgName) {
+      next = { ...next, settings: { ...next.settings, orgName: DEFAULT_SETTINGS.orgName } };
+      if (!keys.includes('settings')) keys.push('settings');
+    }
+    next = { ...next, meta: { ...next.meta, orgNameApplied: true } };
+    keys.push('meta');
+  }
   const legacyNoticeTitle = `${LEGACY_SYSTEM_NAME}をリニューアルしました`;
   if (data.notices.some((n) => n.title === legacyNoticeTitle)) {
     next = {
@@ -851,7 +860,7 @@ export async function importData(json: string): Promise<Result<{ reservations: n
   for (const k of arrays) if (!Array.isArray(data[k])) return fail(`データが不足しています（${k}）`);
   if (typeof data.settings !== 'object' || !data.settings) return fail('データが不足しています（settings）');
   if (!data.users.some((u) => u.role === 'admin')) return fail('管理者が含まれていないデータは取り込めません');
-  const normalized = normalize({ ...emptyData(), ...data, meta: { schemaVersion: SCHEMA_VERSION, seededOn: data.meta?.seededOn ?? toDateStr(new Date()) } });
+  const normalized = normalize({ ...emptyData(), ...data, meta: { schemaVersion: SCHEMA_VERSION, seededOn: data.meta?.seededOn ?? toDateStr(new Date()), orgNameApplied: true } });
   const currentUserId = normalized.users.some((u) => u.id === get().currentUserId) ? get().currentUserId : normalized.users.find((u) => u.role === 'admin')!.id;
   const withLog = { ...normalized, logs: [{ id: newId('log'), at: new Date().toISOString(), userId: currentUserId, action: 'データ取込' as const, target: 'バックアップファイル', detail: `予約 ${normalized.reservations.length}件` }, ...normalized.logs] };
   dirtyKeys.clear();

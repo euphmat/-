@@ -269,6 +269,8 @@ export interface DataMeta {
   schemaVersion: number;
   /** デモデータを生成した日 */
   seededOn: DateStr;
+  /** 既定の組織名（ヘッダーに表示）を設定済みか。以前のバージョンのデータは未設定（空欄）のため 1 回だけ補う */
+  orgNameApplied?: boolean;
 }
 
 export type CollectionKey = Exclude<keyof AppData, never>;

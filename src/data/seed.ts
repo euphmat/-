@@ -644,6 +644,6 @@ export function generateDemoData(now: Date = new Date()): AppData {
     settings: { ...DEFAULT_SETTINGS },
     favorites: { [DEFAULT_USER_ID]: ['tk-a', 'tk-b'], [DEMO_GENERAL_USER_ID]: ['tk-r1', 'tk-w1'] },
     noticeReads: generateNoticeReads(notices, today),
-    meta: { schemaVersion: SCHEMA_VERSION, seededOn: today },
+    meta: { schemaVersion: SCHEMA_VERSION, seededOn: today, orgNameApplied: true },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { ConfirmHost } from '../ui/ConfirmHost';
 import { ToastRegion } from '../ui/ToastRegion';
@@ -14,9 +14,53 @@ function ScrollToTop() {
   return null;
 }
 
+const NARROW_QUERY = '(max-width: 1024px)';
+const COLLAPSED_KEY = 'mrs.sidebarCollapsed';
+
+function subscribeNarrow(cb: () => void) {
+  const mq = window.matchMedia(NARROW_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+const isNarrow = () => window.matchMedia(NARROW_QUERY).matches;
+
+function readCollapsed() {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function AppShell() {
-  // 1024px 以下ではサイドバーをドロワーとして開閉する（PC 幅では常時表示）
+  // PC 幅: サイドバーを畳む／広げる（状態はこのブラウザに保存）
+  // 1024px 以下: サイドバーを画面の上に重ねるドロワーとして開閉する
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawer, setDrawer] = useState(false);
+  const sidebarOpen = narrow ? drawer : !collapsed;
+
+  const toggleSidebar = useCallback(() => {
+    if (isNarrow()) {
+      setDrawer((v) => !v);
+      return;
+    }
+    setCollapsed((v) => {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, v ? '0' : '1');
+      } catch {
+        /* 保存できなくても開閉はできる */
+      }
+      return !v;
+    });
+  }, []);
+
+  // 幅が切り替わったらドロワーは閉じておく
+  const [prevNarrow, setPrevNarrow] = useState(narrow);
+  if (prevNarrow !== narrow) {
+    setPrevNarrow(narrow);
+    setDrawer(false);
+  }
 
   return (
     <div className="app">
@@ -25,8 +69,8 @@ export function AppShell() {
       </a>
       <ScrollToTop />
       <TopProgress />
-      <Header onToggleSidebar={() => setDrawer((v) => !v)} sidebarOpen={drawer} />
-      <div className="app-body">
+      <Header onToggleSidebar={toggleSidebar} sidebarOpen={sidebarOpen} />
+      <div className="app-body" data-collapsed={collapsed}>
         <div className="sidebar-col">
           <Sidebar open={drawer} onNavigate={() => setDrawer(false)} />
         </div>
