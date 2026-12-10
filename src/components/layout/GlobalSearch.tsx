@@ -57,10 +57,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     }
     for (const eq of eqMap.values()) {
       if (normalize(eq.name + (eq.filterLabel ?? '')).includes(nq) && eq.filterable) {
-        out.push({ key: `e-${eq.id}`, icon: 'action', title: `「${eq.filterLabel ?? eq.name}」で空室を検索`, sub: '設備で絞り込む', to: `/search?eq=${eq.id}` });
+        out.push({ key: `e-${eq.id}`, icon: 'action', title: `「${eq.filterLabel ?? eq.name}」で空室を検索`, sub: '設備で絞り込む', to: `/search?site=all&eq=${eq.id}` });
       }
     }
-    out.push({ key: 'kw', icon: 'action', title: `「${q.trim()}」で空室を検索`, sub: 'キーワード検索', to: `/search?q=${encodeURIComponent(q.trim())}` });
+    out.push({ key: 'kw', icon: 'action', title: `「${q.trim()}」で空室を検索`, sub: 'キーワード検索', to: `/search?site=all&q=${encodeURIComponent(q.trim())}` });
     return out.slice(0, 12);
   }, [q, rooms, sites, siteMap, eqMap]);
 
@@ -73,6 +73,9 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    // 日本語入力の変換確定中のキー（Enter など）は確定だけに使い、検索は動かさない。
+    // Chrome は isComposing、Safari は確定直後の keyCode 229 で判定する。
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((a) => Math.min(hits.length - 1, a + 1));
