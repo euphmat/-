@@ -1,5 +1,5 @@
 import { isOffDay } from './holidays';
-import { addMonthStr, dayOfWeek, eachDay, monthEnd, monthOf, monthStart, type MonthStr } from './time';
+import { addDays, addMonthStr, dayOfWeek, diffDays, eachDay, monthEnd, monthOf, monthStart, type MonthStr } from './time';
 import type { DateStr, Department, Reservation, Room, RoomType, Settings, User } from './types';
 import { ROOM_TYPES } from './types';
 
@@ -85,6 +85,25 @@ export function monthRange(month: MonthStr, today: DateStr): { from: DateStr; to
   const end = monthEnd(month);
   if (monthOf(today) === month) return { from, to: today, partial: today < end };
   return { from, to: end, partial: false };
+}
+
+/**
+ * 集計中の月と比べる前月の期間の終わり。
+ * 曜日や祝日で営業日数が変わらないよう、前月も「同じ営業日数」が経過した日までを比較対象にする
+ * （例: 12/1〜12/10 が 8 営業日なら、前月は 11/1 から 8 営業日目まで）。
+ */
+export function comparisonEnd(from: DateStr, to: DateStr, prevFrom: DateStr, prevMonthEnd: DateStr): DateStr {
+  const target = eachDay(from, to).filter((d) => !isOffDay(d)).length;
+  if (target === 0) {
+    const sameLength = addDays(prevFrom, diffDays(from, to));
+    return sameLength < prevMonthEnd ? sameLength : prevMonthEnd;
+  }
+  let count = 0;
+  for (const d of eachDay(prevFrom, prevMonthEnd)) {
+    if (!isOffDay(d)) count++;
+    if (count === target) return d;
+  }
+  return prevMonthEnd;
 }
 
 export interface MonthPoint extends PeriodStats {

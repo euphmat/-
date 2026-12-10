@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  comparisonEnd,
   departmentStats,
   hourlyHeatmap,
   monthlyTrend,
@@ -14,7 +15,7 @@ import {
   type RoomStat,
   type TypeStat,
 } from '../../domain/stats';
-import { addDays, addMonthStr, diffDays, monthEnd, monthStart, type MonthStr } from '../../domain/time';
+import { addMonthStr, monthEnd, monthStart, type MonthStr } from '../../domain/time';
 import type { DateStr, Room } from '../../domain/types';
 import { useAppStore } from '../../store/store';
 
@@ -23,7 +24,7 @@ export interface ReportData {
   from: DateStr;
   to: DateStr;
   partial: boolean;
-  /** 比較対象（前月。当月集計中は前月の同じ日数） */
+  /** 比較対象（前月。当月集計中は前月の同じ営業日数分） */
   prevFrom: DateStr;
   prevTo: DateStr;
   cur: PeriodStats;
@@ -48,7 +49,7 @@ export function useReportData(site: string, month: MonthStr, today: DateStr): Re
     const { from, to, partial } = monthRange(month, today);
     const pm = addMonthStr(month, -1);
     const prevFrom = monthStart(pm);
-    const prevTo = partial ? minDate(monthEnd(pm), addDays(prevFrom, diffDays(from, to))) : monthEnd(pm);
+    const prevTo = partial ? comparisonEnd(from, to, prevFrom, monthEnd(pm)) : monthEnd(pm);
     return {
       rooms,
       from,
@@ -67,9 +68,7 @@ export function useReportData(site: string, month: MonthStr, today: DateStr): Re
   }, [reservations, allRooms, users, departments, settings, site, month, today]);
 }
 
-function minDate(a: DateStr, b: DateStr): DateStr {
-  return a < b ? a : b;
-}
+
 
 export const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)}%`;
 export const hours = (minutes: number) => `${(minutes / 60).toLocaleString('ja-JP', { maximumFractionDigits: 1 })}時間`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { departmentStats, hourlyHeatmap, monthRange, periodStats, roomStats, typeBreakdown } from './stats';
+import { comparisonEnd, departmentStats, hourlyHeatmap, monthRange, periodStats, roomStats, typeBreakdown } from './stats';
 import { res, roomA, roomB, settings } from './test-fixtures';
 import type { Department, User } from './types';
 
@@ -71,5 +71,21 @@ describe('monthRange', () => {
   it('cuts the current month at today', () => {
     expect(monthRange('2026-12', '2026-12-10')).toEqual({ from: '2026-12-01', to: '2026-12-10', partial: true });
     expect(monthRange('2026-11', '2026-12-10')).toEqual({ from: '2026-11-01', to: '2026-11-30', partial: false });
+  });
+});
+
+describe('comparisonEnd（集計中の月と比べる前月の期間）', () => {
+  it('前月も同じ営業日数が経過した日までを比較対象にする', () => {
+    // 2026/12/1(火)〜12/10(木) は 8 営業日。11 月は 11/3(火) が文化の日のため、8 営業日目は 11/12(木)
+    expect(comparisonEnd('2026-12-01', '2026-12-10', '2026-11-01', '2026-11-30')).toBe('2026-11-12');
+  });
+
+  it('前月の営業日が足りなければ月末まで', () => {
+    expect(comparisonEnd('2026-12-01', '2026-12-30', '2026-11-01', '2026-11-30')).toBe('2026-11-30');
+  });
+
+  it('営業日がまだない場合は同じ日数で比べる', () => {
+    // 2026/11/1 は日曜日
+    expect(comparisonEnd('2026-11-01', '2026-11-01', '2026-10-01', '2026-10-31')).toBe('2026-10-01');
   });
 });

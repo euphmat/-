@@ -116,6 +116,12 @@ export default function ReportsPage() {
           <span>
             集計期間 {formatDate(data.from)} 〜 {formatDate(data.to)}
             {data.partial && '（今月は本日までの実績）'}・営業日 {data.cur.businessDays}日・{siteName} {data.rooms.length}室
+            {data.partial && tab === 'summary' && (
+              <>
+                <br />
+                前月比は、前月の同じ営業日数（{formatDate(data.prevFrom)} 〜 {formatDate(data.prevTo)}）と比べています
+              </>
+            )}
           </span>
         </div>
       </div>

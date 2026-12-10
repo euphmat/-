@@ -19,7 +19,9 @@ export function SummaryTab({ data, onShowTab }: { data: ReportData; onShowTab: (
   const settings = useAppStore((s) => s.settings);
   const sites = useSiteMap();
   const { cur, prev, trend, roomRows, deptRows, types, heat } = data;
-  const period = data.partial ? `前月同期間（${formatDateShort(data.prevFrom, false)}〜${formatDateShort(data.prevTo, false)}）比` : '前月比';
+  const prevRange = `${formatDateShort(data.prevFrom, false)}〜${formatDateShort(data.prevTo, false)}`;
+  const period = data.partial ? `前月比（${prevRange}）` : '前月比';
+  const prevLabel = data.partial ? `前月の同期間 ${prevRange}` : '前月';
 
   const countChange = ratioChange(cur.reservations, prev.reservations);
   const utilDelta = (cur.utilization - prev.utilization) * 100;
@@ -298,7 +300,7 @@ export function SummaryTab({ data, onShowTab }: { data: ReportData; onShowTab: (
             </li>
           )}
           <li>
-            キャンセル率は {pct(cur.cancelRate, 1)}（{period.replace(/比$/, '')}：{pct(prev.cancelRate, 1)}）です。
+            キャンセル率は {pct(cur.cancelRate, 1)}（{prevLabel}：{pct(prev.cancelRate, 1)}）です。
           </li>
         </ul>
       </section>
