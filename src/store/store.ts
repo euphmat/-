@@ -16,7 +16,7 @@ import type {
   Settings,
   User,
 } from '../domain/types';
-import { DEFAULT_USER_ID } from '../data/masters';
+import { DEFAULT_SETTINGS, DEFAULT_USER_ID } from '../data/masters';
 import { groupByMonth, loadData, probeStorage, saveAll, saveData, SIMPLE_KEYS, type SimpleKey, type StorageMode } from '../data/persistence';
 import { generateDemoData, SCHEMA_VERSION } from '../data/seed';
 
@@ -42,19 +42,7 @@ const emptyData = (): AppData => ({
   notices: [],
   notifications: [],
   logs: [],
-  settings: {
-    orgName: '',
-    systemName: '会議室予約システム',
-    openTime: 480,
-    closeTime: 1260,
-    coreStart: 540,
-    coreEnd: 1080,
-    slotMinutes: 15,
-    maxAdvanceDays: 90,
-    maxDurationMinutes: 480,
-    allowWeekendHoliday: true,
-    defaultDuration: 60,
-  },
+  settings: { ...DEFAULT_SETTINGS },
   favorites: {},
   noticeReads: {},
   meta: { schemaVersion: SCHEMA_VERSION, seededOn: '' },
@@ -134,6 +122,34 @@ function normalize(data: AppData): AppData {
   };
 }
 
+/** 以前の既定のシステム名（この名前のまま保存されているデータは現在の既定名に置き換える） */
+const LEGACY_SYSTEM_NAME = '会議室予約システム';
+
+/**
+ * 以前のバージョンで保存されたデータのシステム名を現在の既定名にそろえる。
+ * 管理者が変更したシステム名や、編集されたお知らせはそのまま残す。
+ */
+export function migrateLegacyNames(data: AppData): { data: AppData; keys: SimpleKey[] } {
+  const keys: SimpleKey[] = [];
+  let next = data;
+  const current = DEFAULT_SETTINGS.systemName;
+  if (data.settings.systemName === LEGACY_SYSTEM_NAME) {
+    next = { ...next, settings: { ...next.settings, systemName: current } };
+    keys.push('settings');
+  }
+  const legacyNoticeTitle = `${LEGACY_SYSTEM_NAME}をリニューアルしました`;
+  if (data.notices.some((n) => n.title === legacyNoticeTitle)) {
+    next = {
+      ...next,
+      notices: data.notices.map((n) =>
+        n.title === legacyNoticeTitle ? { ...n, title: n.title.replaceAll(LEGACY_SYSTEM_NAME, current), body: n.body.replaceAll(LEGACY_SYSTEM_NAME, current) } : n,
+      ),
+    };
+    keys.push('notices');
+  }
+  return { data: next, keys };
+}
+
 function readStoredUser(users: User[]): string {
   let id: string | null = null;
   try {
@@ -169,7 +185,8 @@ async function doInit() {
     data = generateDemoData(new Date());
     seeded = true;
   }
-  data = normalize(data);
+  const migrated = migrateLegacyNames(data);
+  data = normalize(migrated.data);
   set({
     ...data,
     index: new DayIndex(data.reservations, data.blocks),
@@ -183,6 +200,8 @@ async function doInit() {
     } catch (e) {
       set({ lastError: e instanceof Error ? e.message : String(e) });
     }
+  } else if (migrated.keys.length) {
+    schedulePersist(migrated.keys);
   }
   if (mode === 'indexeddb' && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(CHANNEL);

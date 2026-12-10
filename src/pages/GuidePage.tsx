@@ -39,7 +39,7 @@ export function GuidePage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">利用ガイド</h1>
-          <p className="page-desc">会議室予約システムの使い方と、会議室を利用する際のルールをまとめています。</p>
+          <p className="page-desc">施設予約システムの使い方と、会議室を利用する際のルールをまとめています。</p>
         </div>
       </div>
       <div className="tabs" role="tablist" aria-label="ガイドの項目" style={{ marginBottom: 16 }}>
@@ -247,7 +247,7 @@ function About() {
     <section className="card">
       <div className="card-body about">
         <p>
-          このサイトは、静的な Web サイト（GitHub Pages）として動作する <strong>会議室予約システムのデモ</strong> です。サーバーは使用せず、すべてのデータはお使いのブラウザ内（IndexedDB）に保存されます。
+          このサイトは、静的な Web サイト（GitHub Pages）として動作する <strong>施設予約システムのデモ</strong> です。サーバーは使用せず、すべてのデータはお使いのブラウザ内（IndexedDB）に保存されます。
         </p>
         <ul className="guide-tips" style={{ padding: 0 }}>
           <li>

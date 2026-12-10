@@ -58,7 +58,7 @@ export function App() {
     return (
       <div className="boot" role="status">
         <div className="spinner" />
-        <span>会議室予約システムを準備しています…</span>
+        <span>施設予約システムを準備しています…</span>
       </div>
     );
   }

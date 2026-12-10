@@ -1,11 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { ConfirmHost } from '../ui/ConfirmHost';
 import { ToastRegion } from '../ui/ToastRegion';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
-
-const MOBILE_QUERY = '(max-width: 1024px)';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -15,38 +13,17 @@ function ScrollToTop() {
   return null;
 }
 
-function subscribeMobile(onChange: () => void) {
-  const mq = window.matchMedia(MOBILE_QUERY);
-  mq.addEventListener('change', onChange);
-  return () => mq.removeEventListener('change', onChange);
-}
-
-/** 画面幅がスマートフォン・タブレット（サイドバーをドロワー表示する幅）か */
-function useIsMobile(): boolean {
-  return useSyncExternalStore(
-    subscribeMobile,
-    () => window.matchMedia(MOBILE_QUERY).matches,
-    () => false,
-  );
-}
-
 export function AppShell() {
+  // 1024px 以下ではサイドバーをドロワーとして開閉する（PC 幅では常時表示）
   const [drawer, setDrawer] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const mobile = useIsMobile();
-
-  const toggle = () => {
-    if (mobile) setDrawer((v) => !v);
-    else setCollapsed((v) => !v);
-  };
 
   return (
-    <div className="app" data-collapsed={collapsed}>
+    <div className="app">
       <a className="skip-link" href="#main">
         メインコンテンツへ移動
       </a>
       <ScrollToTop />
-      <Header onToggleSidebar={toggle} sidebarOpen={mobile ? drawer : !collapsed} />
+      <Header onToggleSidebar={() => setDrawer((v) => !v)} sidebarOpen={drawer} />
       <div className="app-body">
         <div className="sidebar-col">
           <Sidebar open={drawer} onNavigate={() => setDrawer(false)} />

@@ -219,7 +219,7 @@ export const DEMO_GENERAL_USER_ID = 'u02';
 
 export const DEFAULT_SETTINGS: Settings = {
   orgName: '',
-  systemName: '会議室予約システム',
+  systemName: '施設予約システム',
   openTime: 8 * 60,
   closeTime: 21 * 60,
   coreStart: 9 * 60,

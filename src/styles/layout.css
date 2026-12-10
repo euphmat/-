@@ -11,7 +11,8 @@
   align-items: center;
   gap: 12px;
   height: var(--header-h);
-  padding: 0 16px 0 12px;
+  /* 左端はサイドバーのメニューアイコンと位置をそろえる */
+  padding: 0 16px 0 22px;
   background: linear-gradient(90deg, #0a4597 0%, #0b4ea2 55%, #0d56b2 100%);
   color: #fff;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 2px 8px rgba(6, 44, 99, 0.18);
@@ -26,34 +27,42 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
   color: #fff !important;
   text-decoration: none !important;
 }
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  flex: none;
-}
-.brand-name {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+/* 左上のロゴ（システム名を太字のロゴタイプとして表示） */
+.brand-wordmark {
   min-width: 0;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  font-feature-settings: 'palt' 1;
 }
 .brand-org {
-  padding-right: 10px;
-  border-right: 1px solid rgba(255, 255, 255, 0.35);
-  font-weight: 800;
+  flex: none;
+  padding-left: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.4);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.94);
+}
+.drawer-toggle {
+  flex: none;
 }
 .header-search {
   position: relative;
   flex: 1;
+  /* システム名が長いときはロゴ側を省略表示にして、検索欄の幅を確保する */
+  min-width: 220px;
   max-width: 520px;
   margin-left: 28px;
 }
@@ -129,6 +138,7 @@
 }
 .header-actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
   margin-left: auto;
@@ -153,6 +163,7 @@
   font-weight: 600;
   line-height: 1.2;
   text-align: right;
+  white-space: nowrap;
 }
 .header-user-role {
   font-size: 11px;
@@ -343,7 +354,8 @@
 .sidebar-backdrop {
   display: none;
 }
-.only-mobile {
+.only-mobile,
+.app-header .drawer-toggle {
   display: none !important;
 }
 
@@ -354,6 +366,12 @@
 }
 
 @media (max-width: 1024px) {
+  .app-header {
+    padding-left: 12px;
+  }
+  .app-header .drawer-toggle {
+    display: inline-grid !important;
+  }
   .sidebar-col {
     width: 0;
     border: 0;
@@ -417,8 +435,8 @@
   .header-search[data-open='true'] > svg {
     left: 24px;
   }
-  .brand-name {
-    font-size: 15px;
+  .brand-wordmark {
+    font-size: 18px;
   }
   .brand-org {
     display: none;
@@ -456,12 +474,6 @@
   .card {
     box-shadow: none;
     break-inside: avoid;
-  }
-}
-
-@media (min-width: 1025px) {
-  .app[data-collapsed='true'] .sidebar-col {
-    display: none;
   }
 }
 

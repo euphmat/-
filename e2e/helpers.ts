@@ -27,7 +27,7 @@ export async function openApp(page: Page, path = '/', opts: { user?: string } = 
 }
 
 export async function waitReady(page: Page) {
-  await expect(page.getByText('会議室予約システムを準備しています')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.getByText('施設予約システムを準備しています')).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator('main')).toBeVisible();
 }
 

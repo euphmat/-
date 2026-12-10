@@ -4,7 +4,7 @@ import { go, openApp, reserveFirstFreeRoom, submitReservation, toast, TOMORROW }
 test.describe('予約の基本操作', () => {
   test('ホーム画面が表示され、主要な情報が読み込まれる', async ({ page }) => {
     await openApp(page, '/');
-    await expect(page.getByRole('link', { name: /会議室予約システム ホーム/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /施設予約システム ホーム/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'お知らせ' })).toBeVisible();
     // サイドバーから空室検索へ
     await page.locator('#app-sidebar').getByRole('link', { name: '会議室を予約' }).click();

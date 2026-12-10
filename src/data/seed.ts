@@ -446,8 +446,8 @@ function generateNotices(today: DateStr, osakaFirst: DateStr, osakaLast: DateStr
     },
     {
       id: 'ntc_006', date: addDays(today, -63), category: 'info', pinned: false, createdBy: DEFAULT_USER_ID,
-      title: '会議室予約システムをリニューアルしました',
-      body: '会議室予約システムをリニューアルしました。\nスマートフォンからも空き状況の確認・予約ができるようになりました。\nご不明な点は「お問い合わせ」からご連絡ください。',
+      title: '施設予約システムをリニューアルしました',
+      body: '施設予約システムをリニューアルしました。\nスマートフォンからも空き状況の確認・予約ができるようになりました。\nご不明な点は「お問い合わせ」からご連絡ください。',
     },
   ];
 }

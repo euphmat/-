@@ -2,7 +2,7 @@
   "name": "meeting-room-reservation",
   "private": true,
   "version": "1.0.0",
-  "description": "会議室予約システム — GitHub Pages で動作する静的 Web アプリ",
+  "description": "施設予約システム — GitHub Pages で動作する静的 Web アプリ",
   "type": "module",
   "engines": {
     "node": ">=22.12"

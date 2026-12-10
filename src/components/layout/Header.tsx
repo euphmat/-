@@ -1,10 +1,9 @@
-import { Bell, BellRing, CalendarCheck, CheckCheck, CircleHelp, Clock, LayoutGrid, LogOut, Menu, RefreshCw, Search, Settings, UserCog } from 'lucide-react';
+import { Bell, BellRing, CalendarCheck, CheckCheck, CircleHelp, Clock, LogOut, Menu, RefreshCw, Search, Settings, UserCog } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { formatRange, formatRelative, nowMinutes, toDateStr } from '../../domain/time';
 import { useCurrentUser, useDepartmentMap, useNow, useRoomLabel, useUnreadCount } from '../../store/hooks';
 import { markNotificationsRead, useAppStore } from '../../store/store';
-import { BrandMark } from '../brand/BrandMark';
 import { Avatar } from '../ui/Avatar';
 import { Dropdown } from '../ui/Dropdown';
 import { GlobalSearch } from './GlobalSearch';
@@ -20,27 +19,20 @@ export function Header({ onToggleSidebar, sidebarOpen }: { onToggleSidebar: () =
 
   return (
     <header className="app-header">
+      {/* サイドバーを常時表示しない幅（1024px 以下）でだけ表示するメニューボタン */}
       <button
         type="button"
-        className="icon-btn"
+        className="icon-btn drawer-toggle"
         onClick={onToggleSidebar}
         aria-label={sidebarOpen ? 'メニューを閉じる' : 'メニューを開く'}
         aria-controls="app-sidebar"
         aria-expanded={sidebarOpen}
       >
-        <span className="hide-mobile" style={{ display: 'contents' }}>
-          <LayoutGrid />
-        </span>
-        <span className="only-mobile" style={{ display: 'none' }}>
-          <Menu />
-        </span>
+        <Menu />
       </button>
-      <Link to="/" className="brand" aria-label={`${settings.orgName} ${settings.systemName} ホーム`}>
-        <BrandMark className="brand-mark" />
-        <span className="brand-name">
-          {settings.orgName && <span className="brand-org">{settings.orgName}</span>}
-          <span className="truncate">{settings.systemName}</span>
-        </span>
+      <Link to="/" className="brand" aria-label={[settings.orgName, settings.systemName, 'ホーム'].filter(Boolean).join(' ')}>
+        <span className="brand-wordmark">{settings.systemName}</span>
+        {settings.orgName && <span className="brand-org">{settings.orgName}</span>}
       </Link>
 
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />

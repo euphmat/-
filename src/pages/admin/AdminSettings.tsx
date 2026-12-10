@@ -5,6 +5,7 @@ import { confirmDialog } from '../../components/ui/confirm';
 import { FieldError } from '../../components/ui/Field';
 import { TimeSelect } from '../../components/ui/TimeSelect';
 import { toast } from '../../components/ui/toast';
+import { DEFAULT_SETTINGS } from '../../data/masters';
 import { downloadBlob } from '../../domain/csv';
 import { formatDate, formatDuration, toDateStr } from '../../domain/time';
 import type { Settings } from '../../domain/types';
@@ -24,7 +25,7 @@ export default function AdminSettings() {
   }, [location.hash]);
 
   const save = () => {
-    const res = updateSettings({ ...draft, orgName: draft.orgName.trim(), systemName: draft.systemName.trim() || '会議室予約システム' });
+    const res = updateSettings({ ...draft, orgName: draft.orgName.trim(), systemName: draft.systemName.trim() || DEFAULT_SETTINGS.systemName });
     if (!res.ok) {
       setError(res.error);
       return;
