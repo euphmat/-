@@ -1,6 +1,7 @@
 import { Eye, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Button } from '../../components/ui/Button';
 import { confirmDialog } from '../../components/ui/confirm';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Empty } from '../../components/ui/Empty';
@@ -11,6 +12,7 @@ import { newId } from '../../domain/id';
 import { formatDate, toDateStr } from '../../domain/time';
 import { NOTICE_CATEGORY_LABEL, type Notice, type NoticeCategory } from '../../domain/types';
 import { useNow, useUserMap } from '../../store/hooks';
+import { request, useBusy } from '../../store/network';
 import { deleteNotice, saveNotice, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -47,18 +49,24 @@ export default function AdminNotices() {
   }, [notices, q, cat, today]);
 
   const remove = async (n: Notice) => {
-    const res = await confirmDialog({ title: `「${n.title}」を削除しますか？`, message: '削除したお知らせは元に戻せません。', confirmLabel: '削除する', danger: true });
-    if (!res.confirmed) return;
-    const r = deleteNotice(n.id);
-    if (r.ok) toast.success('お知らせを削除しました');
-    else toast.error('削除できませんでした', r.error);
+    await confirmDialog({
+      title: `「${n.title}」を削除しますか？`,
+      message: '元に戻せません。',
+      confirmLabel: '削除する',
+      busyLabel: '削除しています…',
+      danger: true,
+      onConfirm: async () => {
+        const r = await request(() => deleteNotice(n.id));
+        if (r.ok) toast.success('お知らせを削除しました');
+        else toast.error('削除できませんでした', r.error);
+      },
+    });
   };
 
   return (
     <div className="page">
       <AdminHeader
         title="お知らせ管理"
-        desc="ホーム画面と「お知らせ」に表示する案内を作成します。掲載日を未来の日付にすると、その日から表示されます（予約掲載）。"
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setParams({ new: '1' }, { replace: true })}>
             <Plus /> お知らせを作成
@@ -86,7 +94,7 @@ export default function AdminNotices() {
           </div>
         </div>
         {list.length === 0 ? (
-          <Empty title="お知らせがありません" />
+          <Empty title="お知らせはありません" />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -165,25 +173,30 @@ function NoticeForm({ initial, today, onClose }: { initial?: Notice; today: stri
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const patch = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const [saving, run] = useBusy();
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     const errs: Record<string, string> = {};
     if (!f.title.trim()) errs.title = 'タイトルを入力してください';
     if (!f.body.trim()) errs.body = '本文を入力してください';
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    const res = saveNotice({
-      id: initial?.id ?? newId('ntc'),
-      category: f.category,
-      title: f.title.trim(),
-      body: f.body.trim(),
-      date: f.date,
-      pinned: f.pinned,
-      createdBy: initial?.createdBy ?? currentUserId,
-    });
+    const res = await run('save', () =>
+      saveNotice({
+        id: initial?.id ?? newId('ntc'),
+        category: f.category,
+        title: f.title.trim(),
+        body: f.body.trim(),
+        date: f.date,
+        pinned: f.pinned,
+        createdBy: initial?.createdBy ?? currentUserId,
+      }),
+    );
+    if (!res) return;
     if (!res.ok) return setErrors({ title: res.error });
-    toast.success(initial ? 'お知らせを更新しました' : f.date > today ? 'お知らせを予約掲載しました' : 'お知らせを掲載しました', f.date > today ? `${formatDate(f.date)}から表示されます` : f.title.trim());
+    toast.success(initial ? 'お知らせを更新しました' : f.date > today ? 'お知らせを予約掲載しました' : 'お知らせを掲載しました', f.date > today ? `${formatDate(f.date)}から表示` : f.title.trim());
     onClose();
   };
 
@@ -193,19 +206,19 @@ function NoticeForm({ initial, today, onClose }: { initial?: Notice; today: stri
       persistent
       size="lg"
       title={initial ? 'お知らせを編集' : 'お知らせを作成'}
-      onClose={onClose}
+      onClose={saving ? () => undefined : onClose}
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={!!saving}>
             キャンセル
           </button>
-          <button type="submit" form="notice-form" className="btn btn-primary">
+          <Button type="submit" form="notice-form" className="btn btn-primary" busy={!!saving} busyLabel={initial ? '保存しています…' : '掲載しています…'}>
             {initial ? '保存する' : f.date > today ? '予約掲載する' : '掲載する'}
-          </button>
+          </Button>
         </>
       }
     >
-      <form id="notice-form" className="form-stack" onSubmit={submit} noValidate>
+      <form id="notice-form" className="form-stack" onSubmit={(e) => void submit(e)} aria-busy={!!saving} noValidate>
         <div className="form-cols">
           <div className="field">
             <span className="field-label">区分</span>
@@ -217,14 +230,14 @@ function NoticeForm({ initial, today, onClose }: { initial?: Notice; today: stri
               ))}
             </div>
           </div>
-          <Field label="掲載日" help={f.date > today ? '指定した日からホームとお知らせに表示されます' : '今日以前の日付はすぐに表示されます'}>
+          <Field label="掲載日" help={f.date > today ? 'この日からホームとお知らせに表示' : 'すぐに表示'}>
             <DatePicker value={f.date} onChange={(d) => patch({ date: d })} ariaLabel="掲載日" />
           </Field>
         </div>
         <Field label="タイトル" required error={errors.title} htmlFor="nf-title">
           <input id="nf-title" className="input" value={f.title} maxLength={60} onChange={(e) => patch({ title: e.target.value })} placeholder="例: 会議室の空調点検について" data-autofocus />
         </Field>
-        <Field label="本文" required error={errors.body} htmlFor="nf-body" help={`${f.body.length}/1000文字・改行はそのまま表示されます`}>
+        <Field label="本文" required error={errors.body} htmlFor="nf-body" help={`${f.body.length}/1000文字`}>
           <textarea id="nf-body" className="textarea" rows={8} maxLength={1000} value={f.body} onChange={(e) => patch({ body: e.target.value })} />
         </Field>
         <label className="switch">

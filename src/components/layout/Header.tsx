@@ -117,7 +117,7 @@ export function Header({ onToggleSidebar, sidebarOpen }: { onToggleSidebar: () =
                   setSwitchOpen(true);
                 }}
               >
-                <LogOut /> ログアウト（利用者の切替）
+                <LogOut /> ログアウト
               </button>
             </>
           )}

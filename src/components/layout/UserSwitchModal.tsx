@@ -30,7 +30,7 @@ export function UserSwitchModal({ open, onClose }: { open: boolean; onClose: () 
     switchUser(id);
     onClose();
     setQ('');
-    if (u) toast.success(`${u.name} さんに切り替えました`, u.role === 'admin' ? '管理者メニューが利用できます' : '一般利用者として操作できます');
+    if (u) toast.success(`${u.name} さんに切り替えました`, u.role === 'admin' ? '管理者' : '一般利用者');
     if (u?.role !== 'admin' && location.pathname.startsWith('/admin')) navigate('/');
   };
 
@@ -39,11 +39,11 @@ export function UserSwitchModal({ open, onClose }: { open: boolean; onClose: () 
       open={open}
       onClose={onClose}
       title="利用者を切り替える"
-      description="デモ環境のため、ログインの代わりに利用者を選んで操作を確認できます。承認フローは「一般利用者」で予約 →「管理者」で承認、の順に試せます。"
+      description="デモ用の機能です。ログインの代わりに利用者を選びます。"
     >
       <div className="input-group" style={{ marginBottom: 12 }}>
         <Search />
-        <input className="input" placeholder="氏名・部署で絞り込み" value={q} onChange={(e) => setQ(e.target.value)} data-autofocus aria-label="氏名・部署で絞り込み" />
+        <input className="input" placeholder="氏名・部署で絞り込む" value={q} onChange={(e) => setQ(e.target.value)} data-autofocus aria-label="氏名・部署で絞り込み" />
       </div>
       {groups.map((g) =>
         g.users.length ? (

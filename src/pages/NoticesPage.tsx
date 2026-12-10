@@ -47,6 +47,13 @@ export function NoticesPage() {
     if (selected) markNoticeRead(selected.id);
   }, [selected]);
 
+  // 画面が広いときは、未読（なければ最新）のお知らせを最初から開いておく
+  const initialId = (published.find((n) => !reads?.includes(n.id)) ?? published[0])?.id;
+  useEffect(() => {
+    if (id || !initialId || !window.matchMedia('(min-width: 1025px)').matches) return;
+    navigate(`/notices/${initialId}`, { replace: true });
+  }, [id, initialId, navigate]);
+
   const markAll = () => published.forEach((n) => markNoticeRead(n.id));
 
   return (
@@ -54,7 +61,6 @@ export function NoticesPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">お知らせ</h1>
-          <p className="page-desc">会議室の利用に関するお知らせ・メンテナンス情報です。</p>
         </div>
         <div className="page-actions">
           <button type="button" className="btn btn-secondary" onClick={markAll} disabled={unread === 0}>
@@ -117,9 +123,7 @@ export function NoticesPage() {
                 </div>
             </div>
           ) : (
-            <Empty icon={<Megaphone />} title="お知らせを選択してください">
-              左の一覧からお知らせを選ぶと、ここに内容が表示されます。
-            </Empty>
+            <Empty icon={<Megaphone />} title="お知らせを選んでください" />
           )}
         </article>
       </div>

@@ -12,6 +12,13 @@ export interface ConfirmOptions {
   /** ラジオの選択肢（繰り返し予約のキャンセル範囲など） */
   choices?: { value: string; label: string; description?: string }[];
   defaultChoice?: string;
+  /**
+   * 確定ボタンを押したときの処理。指定すると処理が終わるまでダイアログを開いたまま
+   * ボタンに送信中の表示を出す。
+   */
+  onConfirm?: (input: { value: string; choice?: string }) => Promise<unknown>;
+  /** 送信中のボタンの文言（例: キャンセルしています…） */
+  busyLabel?: string;
 }
 
 export interface ConfirmResult {

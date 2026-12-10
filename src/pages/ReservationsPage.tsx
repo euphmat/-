@@ -105,14 +105,13 @@ export function ReservationsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">予約の確認・変更</h1>
-          <p className="page-desc">自分が予約した会議（参加予定を含む）を確認・変更・キャンセルできます。</p>
         </div>
         <div className="page-actions">
           <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!filtered.length}>
             <Download /> CSV出力
           </button>
           <Link to="/search" className="btn btn-primary">
-            <CalendarPlus /> 新しく予約する
+            <CalendarPlus /> 新規予約
           </Link>
         </div>
       </div>
@@ -164,7 +163,7 @@ export function ReservationsPage() {
           <div className="row-wrap" style={{ marginBottom: 14 }}>
             <div className="input-group" style={{ flex: 1, minWidth: 220, maxWidth: 380 }}>
               <Search />
-              <input className="input" placeholder="会議名・会議室で絞り込み" value={q} onChange={(e) => setQ(e.target.value)} aria-label="会議名・会議室で絞り込み" />
+              <input className="input" placeholder="会議名・会議室で絞り込む" value={q} onChange={(e) => setQ(e.target.value)} aria-label="会議名・会議室で絞り込み" />
             </div>
             <label className="switch">
               <input type="checkbox" checked={includeParticipating} onChange={(e) => setIncludeParticipating(e.target.checked)} />
@@ -174,7 +173,7 @@ export function ReservationsPage() {
           </div>
 
           {groups.length === 0 ? (
-            <Empty title={q ? '該当する予約がありません' : '予約はありません'}>
+            <Empty title={q ? '該当する予約はありません' : '予約はありません'}>
               {tab === 'upcoming' && (
                 <Link to="/search" className="btn btn-primary btn-sm" style={{ marginTop: 8 }}>
                   会議室を探す

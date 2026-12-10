@@ -17,11 +17,11 @@ export interface RoomStatusInfo {
 export function roomStatusInfo(state: RoomNowState, minute: number, settings: Pick<Settings, 'openTime' | 'closeTime'>): RoomStatusInfo {
   switch (state.state) {
     case 'suspended':
-      return { tone: 'blocked', label: '利用停止', sub: '利用停止中', detail: '現在ご利用いただけません' };
+      return { tone: 'blocked', label: '利用停止', sub: '利用停止中', detail: '利用停止中' };
     case 'blocked':
       return {
         tone: 'blocked',
-        label: 'メンテナンス',
+        label: '利用停止',
         sub: `${minutesToTime(state.block.end)}まで`,
         detail: `${minutesToTime(state.block.end)}まで利用停止（${state.block.reason}）`,
       };
@@ -30,10 +30,10 @@ export function roomStatusInfo(state: RoomNowState, minute: number, settings: Pi
     case 'free':
       if (minute < settings.openTime || minute >= settings.closeTime) {
         const hours = `${minutesToTime(settings.openTime)}〜${minutesToTime(settings.closeTime)}`;
-        return { tone: 'closed', label: '時間外', sub: `利用時間 ${hours}`, detail: `利用時間外です（${hours}）` };
+        return { tone: 'closed', label: '時間外', sub: `利用時間 ${hours}`, detail: `利用時間外（${hours}）` };
       }
       return state.next
-        ? { tone: 'free', label: '空室', sub: `次の予約 ${minutesToTime(state.next.start)}〜`, detail: `${minutesToTime(state.next.start)}まで空いています` }
-        : { tone: 'free', label: '空室', sub: 'この後の予約なし', detail: 'この後の予約はありません' };
+        ? { tone: 'free', label: '空室', sub: `次の予約 ${minutesToTime(state.next.start)}〜`, detail: `${minutesToTime(state.next.start)}まで空き` }
+        : { tone: 'free', label: '空室', sub: 'この後の予約なし', detail: 'この後の予約なし' };
   }
 }

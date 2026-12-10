@@ -40,14 +40,6 @@ export function QuickSearch({ criteria: c, onChange, onSubmit, onClear }: Props)
   return (
     <form className="card quick-search" onSubmit={submit} aria-label="会議室を検索">
       <div className="qs-main">
-        <div className="card-title" style={{ marginBottom: 12 }}>
-          <Search aria-hidden="true" />
-          会議室を検索
-          <span className="spacer" />
-          <button type="button" className="link-btn" onClick={onClear}>
-            条件をクリア
-          </button>
-        </div>
         <div className="qs-fields">
           <label className="field">
             <span className="field-label">拠点</span>
@@ -87,9 +79,12 @@ export function QuickSearch({ criteria: c, onChange, onSubmit, onClear }: Props)
             </select>
           </label>
           <label className="field qs-keyword">
-            <span className="field-label">フリーワード</span>
-            <input className="input" placeholder="会議室名・設備など" value={c.q} onChange={(e) => onChange({ q: e.target.value })} />
+            <span className="field-label">キーワード</span>
+            <input className="input" placeholder="会議室名・設備" value={c.q} onChange={(e) => onChange({ q: e.target.value })} />
           </label>
+          <button type="submit" className="btn btn-primary qs-submit">
+            <Search /> 空室を検索
+          </button>
         </div>
         <div className="qs-checks" role="group" aria-label="設備条件">
           {filters.map((eq) => (
@@ -106,15 +101,10 @@ export function QuickSearch({ criteria: c, onChange, onSubmit, onClear }: Props)
             </Fragment>
           ))}
           {!filters.some((f) => f.id === 'food') && boothCheck}
+          <button type="button" className="link-btn qs-clear" onClick={onClear}>
+            条件をクリア
+          </button>
         </div>
-      </div>
-      <div className="qs-side">
-        <button type="submit" className="btn btn-primary btn-lg btn-block">
-          <Search /> 検索する
-        </button>
-        <p className="text-xs muted" style={{ marginTop: 8 }}>
-          条件を変えると下の空き状況にもすぐ反映されます
-        </p>
       </div>
     </form>
   );

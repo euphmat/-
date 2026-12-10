@@ -72,7 +72,6 @@ export function FacilitiesPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">施設一覧</h1>
-          <p className="page-desc">拠点ごとの会議室と、現在の利用状況を確認できます。フロアマップでは各フロアの配置と空き状況が一目でわかります。</p>
         </div>
         <div className="page-actions">
           <div className="segmented" role="group" aria-label="表示切替">
@@ -153,7 +152,7 @@ export function FacilitiesPage() {
         <FloorMap items={items} sites={site === 'all' ? sites : sites.filter((s) => s.id === site)} />
       ) : visible.length === 0 ? (
         <div className="card">
-          <Empty title="条件に一致する会議室がありません">
+          <Empty title="条件に合う会議室はありません">
             <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={() => setParams({}, { replace: true })}>
               条件をクリア
             </button>
@@ -181,7 +180,7 @@ function FacilityCard({ item, reserveHref, showSite }: { item: FacilityItem; res
     <article className="card facility-card" data-testid={`facility-${room.id}`}>
       <div className="facility-img-wrap">
         <Link to={`/rooms/${room.id}`} tabIndex={-1} aria-hidden="true">
-          <RoomImage room={room} className="facility-img" />
+          <RoomImage room={room} className="facility-img" sizes="360px" />
         </Link>
         <div className="facility-badge">
           <RoomStatusBadge info={info} />
@@ -202,7 +201,7 @@ function FacilityCard({ item, reserveHref, showSite }: { item: FacilityItem; res
         <h2 className="facility-name">
           <Link to={`/rooms/${room.id}`}>{room.name}</Link>
           {room.requiresApproval && (
-            <span className="badge badge-warning" title="利用には管理者の承認が必要です">
+            <span className="badge badge-warning" title="予約には管理者の承認が必要">
               <ShieldCheck /> 承認制
             </span>
           )}

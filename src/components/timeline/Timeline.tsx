@@ -185,7 +185,7 @@ export function Timeline({ rooms, date, selectedRoomId, onSelectRoom, highlight,
                         title={`${formatRange(r.start, r.end)} ${label}${r.status === 'pending' ? '（承認待ち）' : ''}`}
                         aria-label={`${formatRange(r.start, r.end)} ${label}${r.status === 'pending' ? ' 承認待ち' : ''}`}
                       >
-                        {w > 34 && <span className="truncate">{canSeeDetails(r, user) ? r.title : '予約済み'}</span>}
+                        {w >= 46 && <span className="truncate">{canSeeDetails(r, user) ? r.title : '予約済み'}</span>}
                       </button>
                     );
                   })}

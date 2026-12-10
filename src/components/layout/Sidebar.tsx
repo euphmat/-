@@ -95,9 +95,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
       <div className="sidebar-foot">
         <strong>デモ環境</strong>
         <div style={{ marginTop: 4 }}>
-          {storageMode === 'indexeddb'
-            ? 'データはこのブラウザ内に保存されます。'
-            : 'ブラウザの保存領域が使えないため、再読み込みでデータが元に戻ります。'}
+          {storageMode === 'indexeddb' ? 'データはこのブラウザだけに保存' : 'このブラウザでは保存できません（再読み込みで元に戻ります）'}
         </div>
       </div>
     </aside>

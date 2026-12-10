@@ -58,7 +58,6 @@ export function RoomDetailPage() {
         <Breadcrumb items={[{ label: '施設一覧', to: '/facilities' }, { label: '会議室の詳細' }]} />
         <div className="card">
           <Empty icon={<DoorClosed />} title="会議室が見つかりません">
-            <p className="text-sm">削除されたか、URL が正しくない可能性があります。</p>
             <Link to="/facilities" className="btn btn-primary btn-sm" style={{ marginTop: 8 }}>
               施設一覧へ
             </Link>
@@ -102,11 +101,11 @@ export function RoomDetailPage() {
         </div>
         <div className="page-actions">
           <button type="button" className={`btn btn-secondary fav-btn ${fav ? 'on' : ''}`} onClick={() => toggleFavorite(room.id)} aria-pressed={fav}>
-            <Star /> {fav ? 'お気に入り登録済み' : 'お気に入りに追加'}
+            <Star /> {fav ? 'お気に入り' : 'お気に入りに追加'}
           </button>
           {room.status === 'active' ? (
             <Link to={`/reserve?room=${room.id}`} className="btn btn-primary">
-              <CalendarPlus /> この会議室を予約する
+              <CalendarPlus /> この会議室を予約
             </Link>
           ) : (
             <button type="button" className="btn btn-primary" disabled>
@@ -118,7 +117,7 @@ export function RoomDetailPage() {
 
       <div className="room-detail-top">
         <section className="card room-detail-media" aria-label="会議室の写真と説明">
-          <RoomImage room={room} className="room-detail-img" />
+          <RoomImage room={room} className="room-detail-img" sizes="(min-width: 1400px) 760px, 60vw" eager />
           {room.description && <p className="room-detail-desc">{room.description}</p>}
         </section>
 
@@ -167,30 +166,30 @@ export function RoomDetailPage() {
               )}
             </div>
             <div>
-              <div className="panel-section-title">ご利用にあたって</div>
+              <div className="panel-section-title">利用ルール</div>
               <ul className="check-list">
                 <li>
                   <Check aria-hidden="true" />
-                  利用時間は {minutesToTime(settings.openTime)}〜{minutesToTime(settings.closeTime)}（{settings.slotMinutes}分単位）です
+                  利用時間 {minutesToTime(settings.openTime)}〜{minutesToTime(settings.closeTime)}（{settings.slotMinutes}分単位）
                 </li>
                 {room.requiresApproval ? (
                   <li>
                     <ShieldCheck aria-hidden="true" />
-                    予約は管理者の承認後に確定します
+                    管理者の承認後に予約確定
                   </li>
                 ) : (
                   <li>
                     <Check aria-hidden="true" />
-                    予約は登録と同時に確定します
+                    承認不要（登録と同時に確定）
                   </li>
                 )}
                 <li>
                   <Check aria-hidden="true" />
-                  {hasFood ? '飲食可能です。利用後は清掃・ごみの持ち帰りをお願いします' : '飲食はご遠慮ください（飲み物は可）'}
+                  {hasFood ? '飲食可（ごみは持ち帰り）' : '飲食不可（飲み物は可）'}
                 </li>
                 <li>
                   <Check aria-hidden="true" />
-                  利用後は机・椅子・機器を元の状態に戻してください
+                  利用後は机・椅子・機器を元に戻す
                 </li>
               </ul>
             </div>
@@ -232,7 +231,7 @@ export function RoomDetailPage() {
             minColWidth={110}
             hourHeight={44}
           />
-          <ReservationLegend hint="空いている時間をクリック／ドラッグすると予約できます" />
+          <ReservationLegend hint="空き時間をクリック・ドラッグして予約" />
         </div>
       </section>
 
@@ -247,7 +246,7 @@ export function RoomDetailPage() {
           </Link>
         </div>
         {upcoming.length === 0 ? (
-          <div className="card-body muted text-sm">今後の予約はありません。</div>
+          <div className="card-body muted text-sm">今後の予約はありません</div>
         ) : (
           <ul className="upcoming-list">
             {upcoming.map((r) => (

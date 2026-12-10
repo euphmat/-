@@ -1,11 +1,11 @@
-import { ArrowRight, CalendarClock, CircleCheck, Clock, DoorOpen } from 'lucide-react';
+import { ArrowRight, CalendarClock, CircleCheck, DoorOpen, Users } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { roomStateAt } from '../../domain/availability';
-import { formatDateShort, formatRange, greeting, nowMinutes, toDateStr } from '../../domain/time';
+import { formatDateLong, formatDateShort, formatRange, greeting, minutesToTime, nowMinutes, toDateStr } from '../../domain/time';
 import { useCurrentUser, useNow, useRoomLabel } from '../../store/hooks';
 import { useAppStore } from '../../store/store';
-import { HeroArt } from '../brand/HeroArt';
+import { HERO_PHOTO } from '../room/roomPhotos';
 
 export function HomeHero() {
   const user = useCurrentUser();
@@ -42,51 +42,76 @@ export function HomeHero() {
   );
 
   const items = [
-    { icon: DoorOpen, value: stats.total, label: '会議室数' },
-    { icon: CircleCheck, value: stats.busy, label: '利用中', accent: '#4ade80' },
-    { icon: Clock, value: stats.free, label: '空室' },
-    { icon: CalendarClock, value: stats.todayCount, label: '本日の予約件数' },
+    { icon: CircleCheck, value: stats.free, label: '空き', to: '/search?site=all&free=1', tone: 'free' },
+    { icon: Users, value: stats.busy, label: '利用中' },
+    { icon: DoorOpen, value: stats.total, label: '会議室' },
+    { icon: CalendarClock, value: stats.todayCount, label: '今日の予約' },
   ];
 
   return (
     <section className="hero" aria-label="ようこそ">
-      <HeroArt className="hero-art" />
+      <img
+        className="hero-photo"
+        src={HERO_PHOTO.lg}
+        srcSet={`${HERO_PHOTO.sm} 960w, ${HERO_PHOTO.lg} 1920w`}
+        sizes="(min-width: 1280px) 1180px, 100vw"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+      />
       <div className="hero-content">
         <div className="hero-text">
+          <div className="hero-date">{formatDateLong(today)}</div>
           <h1 className="hero-title">
             {greeting(now)}、{user.name} さん
           </h1>
-          <p className="hero-sub">快適な会議環境で、よりよいコミュニケーションを</p>
           {next ? (
             <Link to={`/reservations/${next.id}`} className="hero-next">
-              <span className="hero-next-label">{next.date === today && next.start <= m ? '利用中' : '次の予約'}</span>
+              <span className="hero-next-label">{next.date === today && next.start <= m ? '利用中' : next.status === 'pending' ? '承認待ち' : '次の予約'}</span>
               <span className="truncate">
-                {next.date === today ? '今日' : formatDateShort(next.date)} {formatRange(next.start, next.end)}{'\u3000'}{roomLabel(next.roomId)}「{next.title}」
+                {next.date === today ? '今日' : formatDateShort(next.date)} {formatRange(next.start, next.end)}
+                {'　'}
+                {roomLabel(next.roomId)}
+                {'　'}
+                {next.title}
               </span>
               <ArrowRight aria-hidden="true" />
             </Link>
           ) : (
             <Link to="/search" className="hero-next">
               <span className="hero-next-label">予約なし</span>
-              <span>今後の予約はありません。会議室を探しましょう</span>
+              <span>会議室を探す</span>
               <ArrowRight aria-hidden="true" />
             </Link>
           )}
         </div>
-        <div className="hero-stats" aria-label="本日の利用状況（全拠点）">
-          <div className="hero-stats-title">本日の利用状況（全拠点・現在）</div>
+        <div className="hero-stats" aria-label={`全拠点の状況（${minutesToTime(m)}時点）`}>
+          <div className="hero-stats-title">
+            全拠点の状況<span className="num">{minutesToTime(m)} 時点</span>
+          </div>
           <div className="hero-stats-grid">
-            {items.map(({ icon: Icon, value, label, accent }) => (
-              <div className="hero-stat" key={label}>
-                <Icon aria-hidden="true" style={accent ? { color: accent } : undefined} />
-                <div>
-                  <div className="hero-stat-value num" data-testid={`stat-${label}`}>
-                    {value}
+            {items.map(({ icon: Icon, value, label, to, tone }) => {
+              const body = (
+                <>
+                  <Icon aria-hidden="true" />
+                  <div>
+                    <div className="hero-stat-value num" data-testid={`stat-${label}`}>
+                      {value}
+                    </div>
+                    <div className="hero-stat-label">{label}</div>
                   </div>
-                  <div className="hero-stat-label">{label}</div>
+                </>
+              );
+              return to ? (
+                <Link key={label} to={to} className="hero-stat hero-stat-link" data-tone={tone} title="今空いている会議室を探す">
+                  {body}
+                </Link>
+              ) : (
+                <div className="hero-stat" key={label}>
+                  {body}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { CircleAlert, Download, ImagePlus, Pencil, Plus, RotateCcw, Search, Tras
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { RoomImage } from '../../components/room/RoomImage';
+import { Button } from '../../components/ui/Button';
 import { confirmDialog } from '../../components/ui/confirm';
 import { Empty } from '../../components/ui/Empty';
 import { EquipmentIcon } from '../../components/ui/EquipmentIcon';
@@ -14,6 +15,7 @@ import { newId } from '../../domain/id';
 import { toDateStr } from '../../domain/time';
 import { ROOM_TYPE_LABEL, ROOM_TYPES, type Equipment, type Room, type RoomType } from '../../domain/types';
 import { useEquipmentMap, useNow, useSiteMap, useSortedSites } from '../../store/hooks';
+import { request, useBusy } from '../../store/network';
 import { deleteRoom, saveRoom, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -61,19 +63,21 @@ export default function AdminRooms() {
   const remove = async (room: Room) => {
     const count = upcoming.get(room.id) ?? 0;
     if (count) {
-      toast.error('削除できません', `今後の予約が${count}件あります。先に「利用停止」に変更してください。`);
+      toast.error('削除できません', `今後の予約が${count}件あります。利用停止にしてください。`);
       return;
     }
-    const res = await confirmDialog({
+    await confirmDialog({
       title: `「${siteMap.get(room.siteId)?.name ?? ''} ${room.name}」を削除しますか？`,
-      message: '過去の予約履歴は残りますが、会議室の情報は元に戻せません。一時的に使えなくする場合は「利用停止」をご利用ください。',
+      message: '元に戻せません。過去の予約履歴は残ります。一時的に止める場合は「利用停止」にしてください。',
       confirmLabel: '削除する',
+      busyLabel: '削除しています…',
       danger: true,
+      onConfirm: async () => {
+        const r = await request(() => deleteRoom(room.id));
+        if (r.ok) toast.success('会議室を削除しました', room.name);
+        else toast.error('削除できませんでした', r.error);
+      },
     });
-    if (!res.confirmed) return;
-    const r = deleteRoom(room.id);
-    if (r.ok) toast.success('会議室を削除しました', room.name);
-    else toast.error('削除できませんでした', r.error);
   };
 
   const exportCsv = () => {
@@ -101,7 +105,6 @@ export default function AdminRooms() {
     <div className="page">
       <AdminHeader
         title="会議室マスタ"
-        desc="会議室の追加・編集、写真や設備の登録、利用停止の切り替えを行います。"
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!list.length}>
@@ -169,7 +172,7 @@ export default function AdminRooms() {
           )}
         </div>
         {list.length === 0 ? (
-          <Empty title="条件に一致する会議室がありません" />
+          <Empty title="条件に合う会議室はありません" />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -191,7 +194,7 @@ export default function AdminRooms() {
                   <tr key={room.id} data-testid={`room-row-${room.id}`}>
                     <td>
                       <div className="cell-room">
-                        <RoomImage room={room} className="thumb" label="" />
+                        <RoomImage room={room} className="thumb" label="" sizes="96px" />
                         <div>
                           <Link to={`/rooms/${room.id}`} className="cell-title">
                             {room.name}
@@ -251,7 +254,7 @@ export default function AdminRooms() {
           <span>
             {list.length}室{filtered ? `（全${rooms.length}室中）` : ''}・利用停止 {rooms.filter((r) => r.status === 'suspended').length}室
           </span>
-          <span>設備の種類は「<Link to="/admin/equipment">設備マスタ</Link>」で管理できます</span>
+          <span>設備の種類は「<Link to="/admin/equipment">設備マスタ</Link>」で編集</span>
         </div>
       </div>
       {(creating || editing) && (
@@ -309,6 +312,7 @@ function RoomForm({ initial, defaultSite, equipment, onClose }: { initial?: Room
   const [f, setF] = useState<FormState>(() => toForm(initial, defaultSite));
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [busy, setBusy] = useState(false);
+  const [saving, run] = useBusy();
   const fileRef = useRef<HTMLInputElement>(null);
   const patch = (p: Partial<FormState>) => setF((x) => ({ ...x, ...p }));
   const sortedEq = [...equipment].sort((a, b) => a.order - b.order);
@@ -326,8 +330,9 @@ function RoomForm({ initial, defaultSite, equipment, onClose }: { initial?: Room
     }
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     const errs: typeof errors = {};
     const capacity = intIn(f.capacity, 1, 500);
     const floor = intIn(f.floor, -9, 99);
@@ -361,7 +366,8 @@ function RoomForm({ initial, defaultSite, equipment, onClose }: { initial?: Room
       photo: f.photo,
       order: initial?.order ?? 0,
     };
-    const res = saveRoom(room);
+    const res = await run('save', () => saveRoom(room));
+    if (!res) return;
     if (!res.ok) {
       setErrors({ name: res.error });
       return;
@@ -376,19 +382,19 @@ function RoomForm({ initial, defaultSite, equipment, onClose }: { initial?: Room
       size="lg"
       persistent
       title={initial ? '会議室を編集' : '会議室を追加'}
-      onClose={onClose}
+      onClose={saving ? () => undefined : onClose}
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={!!saving}>
             キャンセル
           </button>
-          <button type="submit" form="room-form" className="btn btn-primary" disabled={busy}>
+          <Button type="submit" form="room-form" className="btn btn-primary" disabled={busy} busy={!!saving} busyLabel={initial ? '保存しています…' : '追加しています…'}>
             {initial ? '保存する' : '追加する'}
-          </button>
+          </Button>
         </>
       }
     >
-      <form id="room-form" className="form-stack" onSubmit={submit} noValidate>
+      <form id="room-form" className="form-stack" onSubmit={(e) => void submit(e)} aria-busy={!!saving} noValidate>
         <div className="form-cols">
           <Field label="拠点" required error={errors.siteId} htmlFor="rf-site">
             <select id="rf-site" className="select" value={f.siteId} onChange={(e) => patch({ siteId: e.target.value })}>
@@ -470,11 +476,11 @@ function RoomForm({ initial, defaultSite, equipment, onClose }: { initial?: Room
               </button>
             )}
             <p className="muted text-xs" style={{ margin: 0, maxWidth: 300 }}>
-              写真がない場合は種別に応じたイラストを表示します。画像はブラウザ内で縮小して保存されます。
+              写真がない場合は種別ごとの標準写真を表示します。画像は縮小して保存します。
             </p>
           </div>
         </div>
-        <Field label="説明" help="会議室の特徴や利用上の注意を入力します（施設一覧・詳細に表示）" htmlFor="rf-desc">
+        <Field label="説明" help="施設一覧と詳細ページに表示" htmlFor="rf-desc">
           <textarea id="rf-desc" className="textarea" rows={3} maxLength={400} value={f.description} onChange={(e) => patch({ description: e.target.value })} />
         </Field>
 
@@ -505,7 +511,7 @@ function RoomForm({ initial, defaultSite, equipment, onClose }: { initial?: Room
         {f.status === 'suspended' && (
           <div className="inline-note">
             <CircleAlert />
-            <span>利用停止中の会議室は新しく予約できなくなります（一覧や検索結果には「利用停止中」と表示されます）。入っている予約はそのまま残ります。特定の日時だけ止める場合は「利用停止設定」を使います。</span>
+            <span>新しい予約ができなくなります。入っている予約は残ります。日時を決めて止める場合は「利用停止設定」を使います。</span>
           </div>
         )}
       </form>

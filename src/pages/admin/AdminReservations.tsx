@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { approveWithToast, cancelWithConfirm } from '../../components/reservation/actions';
 import { ReservationModal } from '../../components/reservation/ReservationModal';
+import { Button } from '../../components/ui/Button';
 import { confirmDialog } from '../../components/ui/confirm';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Empty } from '../../components/ui/Empty';
@@ -14,6 +15,7 @@ import { addDays, formatDate, formatDateTime, formatRange, minutesToTime2, toDat
 import { RESERVATION_STATUS_LABEL, type ReservationStatus } from '../../domain/types';
 import { isEditable, isPast } from '../../domain/validation';
 import { useDepartmentMap, useNow, useRoomLabel, useSortedSites, useUserMap } from '../../store/hooks';
+import { request } from '../../store/network';
 import { cancelReservation, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -75,19 +77,23 @@ export default function AdminReservations() {
     });
 
   const bulkCancel = async () => {
-    const res = await confirmDialog({
-      title: `${cancellableSel.length}件の予約をキャンセルしますか？`,
-      message: '予約者に通知されます。この操作は取り消せません。',
+    const targets = cancellableSel;
+    await confirmDialog({
+      title: `${targets.length}件の予約をキャンセルしますか？`,
+      message: '予約者に通知されます。元に戻せません。',
       confirmLabel: 'キャンセルする',
+      cancelLabel: '戻る',
+      busyLabel: 'キャンセルしています…',
       danger: true,
-      input: { label: 'キャンセル理由（予約者に通知されます）', placeholder: '例: 設備点検のため', required: true },
+      input: { label: '理由（予約者に通知されます）', placeholder: '例: 設備点検のため', required: true },
+      onConfirm: async ({ value }) => {
+        const n = await request(() => targets.filter((r) => cancelReservation(r.id, 'single', value).ok).length);
+        toast.success(`${n}件の予約をキャンセルしました`, '予約者に通知しました');
+        setSelected(new Set());
+      },
     });
-    if (!res.confirmed) return;
-    let n = 0;
-    for (const r of cancellableSel) if (cancelReservation(r.id, 'single', res.value).ok) n++;
-    toast.success(`${n}件の予約をキャンセルしました`, '予約者に通知しました');
-    setSelected(new Set());
   };
+  const [approving, setApproving] = useState(false);
 
   const exportCsv = () => {
     downloadCsv(
@@ -113,7 +119,6 @@ export default function AdminReservations() {
     <div className="page">
       <AdminHeader
         title="予約管理"
-        desc="すべての拠点の予約を検索・確認し、変更・キャンセル・承認ができます。"
         actions={
           <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!filtered.length}>
             <Download /> CSV出力
@@ -178,9 +183,20 @@ export default function AdminReservations() {
         {selectedList.length > 0 && (
           <div className="bulk-bar">
             <span>{selectedList.length}件を選択中</span>
-            <button type="button" className="btn btn-success btn-sm" disabled={!pendingSel.length} onClick={() => approveWithToast(pendingSel.map((r) => r.id)) && setSelected(new Set())}>
+            <Button
+              className="btn btn-success btn-sm"
+              disabled={!pendingSel.length}
+              busy={approving}
+              busyLabel="承認しています…"
+              onClick={async () => {
+                setApproving(true);
+                const ok = await approveWithToast(pendingSel.map((r) => r.id));
+                setApproving(false);
+                if (ok) setSelected(new Set());
+              }}
+            >
               <Check /> 承認（{pendingSel.length}件）
-            </button>
+            </Button>
             <button type="button" className="btn btn-danger-outline btn-sm" disabled={!cancellableSel.length} onClick={() => void bulkCancel()}>
               <Trash2 /> キャンセル（{cancellableSel.length}件）
             </button>
@@ -191,7 +207,7 @@ export default function AdminReservations() {
         )}
 
         {filtered.length === 0 ? (
-          <Empty title="条件に一致する予約がありません" />
+          <Empty title="条件に合う予約はありません" />
         ) : (
           <div className="table-wrap">
             <table className="table">

@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { approveWithToast, rejectWithConfirm } from '../../components/reservation/actions';
 import { ReservationModal } from '../../components/reservation/ReservationModal';
+import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatDate, formatDateTime, formatRange } from '../../domain/time';
 import type { Reservation } from '../../domain/types';
@@ -23,6 +24,7 @@ export function PendingTable({ items, selectable, selected, onToggle, onToggleAl
   const deps = useDepartmentMap();
   const roomLabel = useRoomLabel();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [approving, setApproving] = useState<string | null>(null);
   const allOn = !!selected && items.length > 0 && items.every((r) => selected.has(r.id));
   return (
     <>
@@ -74,10 +76,21 @@ export function PendingTable({ items, selectable, selected, onToggle, onToggleAl
                   </td>
                   <td className="right nowrap">
                     <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
-                      <button type="button" className="btn btn-success btn-sm" onClick={() => approveWithToast([r.id])} data-testid={`approve-${r.id}`}>
+                      <Button
+                        className="btn btn-success btn-sm"
+                        busy={approving === r.id}
+                        busyLabel="承認中…"
+                        disabled={!!approving}
+                        onClick={async () => {
+                          setApproving(r.id);
+                          await approveWithToast([r.id]);
+                          setApproving(null);
+                        }}
+                        data-testid={`approve-${r.id}`}
+                      >
                         <Check /> 承認
-                      </button>
-                      <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => void rejectWithConfirm(r)}>
+                      </Button>
+                      <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => void rejectWithConfirm(r)} disabled={approving === r.id}>
                         <X /> 却下
                       </button>
                     </div>

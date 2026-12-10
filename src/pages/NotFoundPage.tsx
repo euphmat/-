@@ -11,7 +11,7 @@ export function NotFoundPage() {
           404
         </div>
         <h1>ページが見つかりません</h1>
-        <p className="muted">URL が正しくないか、ページが移動または削除された可能性があります。</p>
+        <p className="muted">URL を確認してください。</p>
         <div className="row-wrap" style={{ justifyContent: 'center' }}>
           <Link to="/" className="btn btn-primary">
             <House /> ホームへ戻る

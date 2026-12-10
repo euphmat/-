@@ -39,7 +39,7 @@ export function HoursTab({ data }: { data: ReportData }) {
   );
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <ChartCard title="曜日 × 時間帯の稼働率" sub="対象月の営業日（平日）。色が濃いほど混み合っています" table={heatTable}>
+      <ChartCard title="曜日 × 時間帯の稼働率" sub="対象月の平日。色が濃いほど混雑" table={heatTable}>
         <Heatmap
           rows={rows}
           cols={cols}

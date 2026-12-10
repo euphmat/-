@@ -1,8 +1,10 @@
 import { CalendarDays, Info, Printer } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Spinner } from '../components/ui/Spinner';
 import { addMonthStr, formatDate, formatMonth, monthOf, toDateStr, type MonthStr } from '../domain/time';
 import { useDocumentTitle, useNow, useSiteMap, useSortedSites } from '../store/hooks';
+import { useSimulatedQuery } from '../store/network';
 import { useAppStore } from '../store/store';
 import { DepartmentsTab } from './reports/DepartmentsTab';
 import { ExportTab } from './reports/ExportTab';
@@ -54,7 +56,11 @@ export default function ReportsPage() {
     setParams(next, { replace: true });
   };
 
-  const data = useReportData(site, month, today);
+  const latest = useReportData(site, month, today);
+  // 拠点・月を切り替えたときは集計を待つ表示にする（最初の表示はすぐに出す）
+  const query = useSimulatedQuery(latest, `${site}|${month}`, { initial: true });
+  const data = query.value ?? latest;
+  const loading = query.loading;
   const siteName = site === 'all' ? '全拠点' : (siteMap.get(site)?.name ?? '');
   const fileSuffix = `${site}_${month.replace('-', '')}`;
 
@@ -68,7 +74,6 @@ export default function ReportsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">利用状況（分析・レポート）</h1>
-          <p className="page-desc">会議室の稼働率・予約件数・キャンセル率などを、拠点・月ごとに集計します。</p>
         </div>
         <div className="page-actions no-print">
           <Link to="/calendar" className="btn btn-secondary">
@@ -111,26 +116,36 @@ export default function ReportsPage() {
             ))}
           </select>
         </label>
-        <div className="report-scope">
-          <Info aria-hidden="true" />
-          <span>
-            集計期間 {formatDate(data.from)} 〜 {formatDate(data.to)}
-            {data.partial && '（今月は本日までの実績）'}・営業日 {data.cur.businessDays}日・{siteName} {data.rooms.length}室
-            {data.partial && tab === 'summary' && (
-              <>
-                <br />
-                前月比は、前月の同じ営業日数（{formatDate(data.prevFrom)} 〜 {formatDate(data.prevTo)}）と比べています
-              </>
-            )}
-          </span>
+        <div className="report-scope" aria-live="polite">
+          {loading ? (
+            <span className="row" style={{ gap: 8 }}>
+              <Spinner size="md" /> 集計しています…
+            </span>
+          ) : (
+            <>
+              <Info aria-hidden="true" />
+              <span>
+                集計期間 {formatDate(data.from)} 〜 {formatDate(data.to)}
+                {data.partial && '（今月は今日までの実績）'}・営業日 {data.cur.businessDays}日・{siteName} {data.rooms.length}室
+                {data.partial && tab === 'summary' && (
+                  <>
+                    <br />
+                    前月比は前月の同じ営業日数（{formatDate(data.prevFrom)} 〜 {formatDate(data.prevTo)}）と比較
+                  </>
+                )}
+              </span>
+            </>
+          )}
         </div>
       </div>
 
-      {tab === 'summary' && <SummaryTab data={data} onShowTab={(t) => set({ tab: t })} />}
-      {tab === 'rooms' && <RoomsTab data={data} fileSuffix={fileSuffix} />}
-      {tab === 'departments' && <DepartmentsTab data={data} fileSuffix={fileSuffix} />}
-      {tab === 'hours' && <HoursTab data={data} />}
-      {tab === 'export' && <ExportTab data={data} siteName={siteName} today={today} onPrint={print} />}
+      <div className={loading ? 'report-body is-stale' : 'report-body'} aria-busy={loading} inert={loading}>
+        {tab === 'summary' && <SummaryTab data={data} onShowTab={(t) => set({ tab: t })} />}
+        {tab === 'rooms' && <RoomsTab data={data} fileSuffix={fileSuffix} />}
+        {tab === 'departments' && <DepartmentsTab data={data} fileSuffix={fileSuffix} />}
+        {tab === 'hours' && <HoursTab data={data} />}
+        {tab === 'export' && <ExportTab data={data} siteName={siteName} today={today} onPrint={print} />}
+      </div>
     </div>
   );
 }

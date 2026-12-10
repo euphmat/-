@@ -18,7 +18,7 @@ export function ReservationLegend({ showFree, hint }: { showFree?: boolean; hint
       </span>
       <span className="legend-item">
         <span className="legend-swatch sw-block" />
-        メンテナンス・利用不可
+        利用停止
       </span>
       {showFree && (
         <span className="legend-item">

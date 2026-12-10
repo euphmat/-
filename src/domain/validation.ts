@@ -51,7 +51,7 @@ export function validateReservation(input: ReservationInput, ctx: ValidationCont
   if (!room) {
     errors.room = '会議室を選択してください';
   } else if (room.status !== 'active') {
-    errors.room = 'この会議室は現在利用停止中のため予約できません';
+    errors.room = 'この会議室は利用停止中です';
   }
 
   // 会議名
@@ -69,7 +69,7 @@ export function validateReservation(input: ReservationInput, ctx: ValidationCont
     } else if (!isAdmin && diffDays(today, input.date) > settings.maxAdvanceDays) {
       errors.date = `予約できるのは${settings.maxAdvanceDays}日先までです`;
     } else if (!isAdmin && !settings.allowWeekendHoliday && isOffDay(input.date)) {
-      errors.date = '土日・祝日は予約できません（必要な場合は管理者へご相談ください）';
+      errors.date = '土日・祝日は予約できません（必要な場合は管理者に相談してください）';
     }
   }
 
@@ -113,14 +113,14 @@ export function validateReservation(input: ReservationInput, ctx: ValidationCont
     });
     if (conflicts.length > 0) {
       errors.time = conflicts.some((c) => c.kind === 'block')
-        ? 'この時間帯は利用停止（メンテナンス）が設定されています'
+        ? 'この時間帯は利用停止中です'
         : 'この時間帯は既に予約が入っています';
     }
   }
 
   // 注意喚起（予約は可能）
   if (room && !errors.attendees && room.capacity >= 20 && input.attendees > 0 && input.attendees <= room.capacity / 4) {
-    warnings.push(`少人数（${input.attendees}名）でのご利用です。より小さな会議室もご検討ください。`);
+    warnings.push(`${input.attendees}名には広すぎる会議室です。小さい会議室の空きも確認してください。`);
   }
   if (ctx.organizerReservations && !errors.time && !errors.date) {
     const dup = ctx.organizerReservations.find(
@@ -132,7 +132,7 @@ export function validateReservation(input: ReservationInput, ctx: ValidationCont
     );
     if (dup) {
       warnings.push(
-        `予約者には同じ時間帯に別の予約「${dup.title}」（${minutesToTime(dup.start)}〜${minutesToTime(dup.end)}）があります。`,
+        `予約者には同じ時間に「${dup.title}」（${minutesToTime(dup.start)}〜${minutesToTime(dup.end)}）の予約があります`,
       );
     }
   }

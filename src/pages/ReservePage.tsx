@@ -9,7 +9,6 @@ import {
   Info,
   ListChecks,
   Maximize,
-  Repeat,
   ShieldCheck,
   TriangleAlert,
   Users,
@@ -21,6 +20,7 @@ import { canManage, canSeeDetails } from '../components/reservation/display';
 import { ParticipantsInput } from '../components/reservation/ParticipantsInput';
 import { DayBar } from '../components/room/DayBar';
 import { RoomImage } from '../components/room/RoomImage';
+import { Button } from '../components/ui/Button';
 import { DatePicker } from '../components/ui/DatePicker';
 import { EquipmentIcon } from '../components/ui/EquipmentIcon';
 import { FieldError } from '../components/ui/Field';
@@ -33,6 +33,7 @@ import { addDays, floorTo, formatDate, formatDateLong, formatDuration, formatRan
 import { PURPOSES, RECURRENCE_LABEL, ROOM_TYPE_LABEL, type Purpose, type RecurrenceFreq, type Reservation } from '../domain/types';
 import { isEditable, TITLE_MAX, validateReservation, type ReservationField } from '../domain/validation';
 import { useCurrentUser, useDepartmentMap, useDocumentTitle, useEquipmentMap, useRoomLabel, useSiteMap, useSortedSites, useUserMap } from '../store/hooks';
+import { useBusy } from '../store/network';
 import { createReservations, updateReservation, useAppStore, type ReservationPayload } from '../store/store';
 import { nextSlot } from './searchParams';
 
@@ -76,7 +77,7 @@ export function ReservePage() {
             <div className="empty">
               <CircleAlert aria-hidden="true" />
               <div className="empty-title">この予約は変更できません</div>
-              <div className="text-sm">終了済み・キャンセル済みの予約や、他の利用者の予約は変更できません。</div>
+              <div className="text-sm">終了・キャンセル済みの予約と、他の人の予約は変更できません。</div>
               <Link to={`/reservations/${editing.id}`} className="btn btn-secondary btn-sm" style={{ marginTop: 8 }}>
                 予約の詳細に戻る
               </Link>
@@ -166,6 +167,9 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<ReservationField, boolean>>>({});
   const [done, setDone] = useState<{ created: Reservation[]; skipped: string[]; pending: boolean } | null>(null);
+  const [busy, run] = useBusy();
+  // 検索結果やタイムラインから来た場合（会議室・時間が決まっている）は会議名から入力できるようにする
+  const focusTitle = !editing && params.has('room');
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
   const room = rooms.find((r) => r.id === form.roomId);
@@ -226,8 +230,9 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
   const sameDay = room ? index.roomReservations(room.id, form.date).filter((r) => (r.status === 'confirmed' || r.status === 'pending') && r.id !== editing?.id) : [];
   const blocksToday = room ? index.roomBlocks(room.id, form.date) : [];
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setSubmitted(true);
     if (!canSubmit) {
       toast.error('入力内容を確認してください', blockingErrors.map(([, v]) => v).join('\n'));
@@ -249,7 +254,8 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
       note: form.note,
     };
     if (editing) {
-      const result = updateReservation(editing.id, payload);
+      const result = await run('submit', () => updateReservation(editing.id, payload));
+      if (!result) return;
       if (!result.ok) {
         toast.error('予約を変更できませんでした', result.error);
         return;
@@ -259,7 +265,8 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
       return;
     }
     const dates = recurring ? occurrences.map((o) => o.date) : [form.date];
-    const result = createReservations(payload, dates, form.skipConflicts);
+    const result = await run('submit', () => createReservations(payload, dates, form.skipConflicts));
+    if (!result) return;
     if (!result.ok) {
       toast.error('予約できませんでした', result.error);
       return;
@@ -293,19 +300,15 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
       </nav>
       <div className="page-header">
         <div>
-          <h1 className="page-title">{editing ? '予約の変更' : copyFrom ? '予約の登録（複製）' : '予約登録'}</h1>
-          <p className="page-desc">
-            {editing ? '変更する項目を編集して「変更を保存」を押してください。' : '予約情報を入力してください。'}
-            <span className="req" style={{ color: 'var(--c-danger-600)' }}>*</span> は必須項目です。
-          </p>
+          <h1 className="page-title">{editing ? '予約の変更' : copyFrom ? '予約登録（複製）' : '予約登録'}</h1>
         </div>
       </div>
 
-      <form className="reserve-layout" onSubmit={submit} noValidate>
+      <form className="reserve-layout" onSubmit={(e) => void submit(e)} noValidate aria-busy={!!busy}>
         <aside className="card reserve-room">
           {room ? (
             <>
-              <RoomImage room={room} className="reserve-room-img" />
+              <RoomImage room={room} className="reserve-room-img" sizes="340px" eager />
               <div className="card-body">
                 <h2 className="reserve-room-name">
                   {siteMap.get(room.siteId)?.name} {room.name}
@@ -337,8 +340,8 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                   <div className="alert alert-info" style={{ marginTop: 12 }}>
                     <ShieldCheck />
                     <div className="text-sm">
-                      この会議室は<strong>管理者の承認</strong>が必要です。
-                      {isAdmin ? '管理者による予約は自動的に確定します。' : '申請後、承認されると予約が確定します。'}
+                      <strong>承認制の会議室です。</strong>
+                      {isAdmin ? '管理者の予約はそのまま確定します。' : '管理者の承認後に予約が確定します。'}
                     </div>
                   </div>
                 )}
@@ -347,36 +350,75 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                 </div>
                 <DayBar roomId={room.id} date={form.date} window={{ start: form.start, end: form.end }} conflict={validation.conflicts.length > 0} />
                 <ul className="day-list">
-                  {blocksToday.map((b) => (
-                    <li key={b.id} className="day-list-item block">
-                      <span className="num">{formatRange(b.start, b.end)}</span>
-                      <span className="truncate">{b.reason}</span>
-                    </li>
-                  ))}
-                  {sameDay.map((r) => (
-                    <li key={r.id} className={`day-list-item ${r.status === 'pending' ? 'pending' : ''}`}>
-                      <span className="num">{formatRange(r.start, r.end)}</span>
-                      <span className="truncate">{canSeeDetails(r, user) ? r.title : '予約済み'}</span>
-                      {r.status === 'pending' && <span className="badge badge-warning">承認待ち</span>}
-                    </li>
-                  ))}
-                  {sameDay.length === 0 && blocksToday.length === 0 && <li className="muted text-sm">この日の予約はまだありません</li>}
+                  {/* 利用停止と予約を時刻順に並べる */}
+                  {[...blocksToday.map((b) => ({ kind: 'block' as const, start: b.start, item: b })), ...sameDay.map((r) => ({ kind: 'reservation' as const, start: r.start, item: r }))]
+                    .sort((a, b) => a.start - b.start)
+                    .map((x) =>
+                      x.kind === 'block' ? (
+                        <li key={x.item.id} className="day-list-item block">
+                          <span className="num">{formatRange(x.item.start, x.item.end)}</span>
+                          <span className="truncate">{x.item.reason}</span>
+                        </li>
+                      ) : (
+                        <li key={x.item.id} className={`day-list-item ${x.item.status === 'pending' ? 'pending' : ''}`}>
+                          <span className="num">{formatRange(x.item.start, x.item.end)}</span>
+                          <span className="truncate">{canSeeDetails(x.item, user) ? x.item.title : '予約済み'}</span>
+                          {x.item.status === 'pending' && <span className="badge badge-warning">承認待ち</span>}
+                        </li>
+                      ),
+                    )}
+                  {sameDay.length === 0 && blocksToday.length === 0 && <li className="muted text-sm">予約なし</li>}
                 </ul>
               </div>
             </>
           ) : (
-            <div className="card-body muted">会議室を選択してください</div>
+            <div className="card-body muted">会議室を選んでください</div>
           )}
         </aside>
 
         <section className="card reserve-form" aria-label="予約情報">
           <div className="card-header bordered">
             <h2 className="card-title" style={{ fontSize: 16 }}>
-              予約情報を入力してください
+              予約内容
             </h2>
+            <span className="spacer" />
+            <span className="text-xs muted">
+              <span className="req">*</span> 必須
+            </span>
           </div>
           <div className="card-body">
             <div className="form-grid">
+              <label className="field-label" htmlFor="f-title">
+                会議名<span className="req">*</span>
+              </label>
+              <div className="field">
+                <input
+                  id="f-title"
+                  className="input"
+                  value={form.title}
+                  maxLength={TITLE_MAX + 10}
+                  onChange={(e) => set('title', e.target.value)}
+                  onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+                  placeholder="例: 無線LAN更改 打合せ"
+                  aria-invalid={!!showError('title')}
+                  autoComplete="off"
+                  autoFocus={focusTitle}
+                />
+                <div className="row-wrap" style={{ gap: 6 }}>
+                  {!form.title &&
+                    TITLE_SUGGESTIONS.map((t) => (
+                      <button type="button" key={t} className="chip" style={{ height: 26, fontSize: 12 }} onClick={() => set('title', t)}>
+                        {t}
+                      </button>
+                    ))}
+                  <span className="spacer" />
+                  <span className={`text-xs ${form.title.length > TITLE_MAX ? '' : 'muted'}`} style={form.title.length > TITLE_MAX ? { color: 'var(--c-danger-600)' } : undefined}>
+                    {form.title.length}/{TITLE_MAX}
+                  </span>
+                </div>
+                <FieldError message={showError('title')} />
+              </div>
+
               <label className="field-label" htmlFor="f-room">
                 会議室<span className="req">*</span>
               </label>
@@ -428,7 +470,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                 {validation.conflicts.length > 0 && !recurring && (
                   <div className="suggest-box" data-testid="conflict-box">
                     <div className="suggest-title">
-                      <TriangleAlert aria-hidden="true" /> 重複している予約
+                      <TriangleAlert aria-hidden="true" /> この時間は予約が入っています
                     </div>
                     <ul className="text-sm" style={{ marginBottom: 8 }}>
                       {validation.conflicts.map((cf) =>
@@ -447,7 +489,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                     {suggestions.times.length > 0 && (
                       <div className="row-wrap" style={{ gap: 6 }}>
                         <span className="text-sm" style={{ fontWeight: 600 }}>
-                          この会議室の空き時間:
+                          空いている時間
                         </span>
                         {suggestions.times.map((t) => (
                           <button type="button" key={t.start} className="chip" onClick={() => setForm((f) => ({ ...f, start: t.start, end: t.end }))} data-testid="suggest-time">
@@ -459,7 +501,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                     {suggestions.rooms.length > 0 && (
                       <div className="row-wrap" style={{ gap: 6, marginTop: 8 }}>
                         <span className="text-sm" style={{ fontWeight: 600 }}>
-                          同じ時間に空いている会議室:
+                          同じ時間に空いている会議室
                         </span>
                         {suggestions.rooms.map((r) => (
                           <button type="button" key={r.id} className="chip" onClick={() => set('roomId', r.id)} data-testid="suggest-room">
@@ -470,6 +512,31 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                     )}
                   </div>
                 )}
+              </div>
+
+              <label className="field-label" htmlFor="f-attendees">
+                利用人数<span className="req">*</span>
+              </label>
+              <div className="field">
+                <div className="row" style={{ gap: 8 }}>
+                  <select
+                    id="f-attendees"
+                    className="select"
+                    style={{ width: 110 }}
+                    value={form.attendees}
+                    onChange={(e) => set('attendees', Number(e.target.value))}
+                    aria-invalid={!!showError('attendees')}
+                  >
+                    {Array.from({ length: Math.max(room?.capacity ?? 1, form.attendees, 1) }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                  <span>名</span>
+                  {room && <span className="muted text-sm">（定員 {room.capacity}名）</span>}
+                </div>
+                <FieldError message={showError('attendees')} />
               </div>
 
               {!editing && (
@@ -533,60 +600,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                 </>
               )}
 
-              <label className="field-label" htmlFor="f-title">
-                会議名<span className="req">*</span>
-              </label>
-              <div className="field">
-                <input
-                  id="f-title"
-                  className="input"
-                  value={form.title}
-                  maxLength={TITLE_MAX + 10}
-                  onChange={(e) => set('title', e.target.value)}
-                  onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-                  placeholder="例: 無線LAN更改 打合せ"
-                  aria-invalid={!!showError('title')}
-                  autoComplete="off"
-                />
-                <div className="row-wrap" style={{ gap: 6 }}>
-                  {!form.title &&
-                    TITLE_SUGGESTIONS.map((t) => (
-                      <button type="button" key={t} className="chip" style={{ height: 26, fontSize: 12 }} onClick={() => set('title', t)}>
-                        {t}
-                      </button>
-                    ))}
-                  <span className="spacer" />
-                  <span className={`text-xs ${form.title.length > TITLE_MAX ? '' : 'muted'}`} style={form.title.length > TITLE_MAX ? { color: 'var(--c-danger-600)' } : undefined}>
-                    {form.title.length}/{TITLE_MAX}
-                  </span>
-                </div>
-                <FieldError message={showError('title')} />
-              </div>
-
-              <label className="field-label" htmlFor="f-attendees">
-                利用人数<span className="req">*</span>
-              </label>
-              <div className="field">
-                <div className="row" style={{ gap: 8 }}>
-                  <select
-                    id="f-attendees"
-                    className="select"
-                    style={{ width: 110 }}
-                    value={form.attendees}
-                    onChange={(e) => set('attendees', Number(e.target.value))}
-                    aria-invalid={!!showError('attendees')}
-                  >
-                    {Array.from({ length: Math.max(room?.capacity ?? 1, form.attendees, 1) }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                  <span>名</span>
-                  {room && <span className="muted text-sm">（定員 {room.capacity}名）</span>}
-                </div>
-                <FieldError message={showError('attendees')} />
-              </div>
+              <div className="form-divider">任意項目</div>
 
               <span className="field-label">予約者</span>
               <div className="field">
@@ -606,7 +620,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                     <div className="muted text-sm">{deps.get(organizer?.departmentId ?? '')?.name}</div>
                   </div>
                 )}
-                {isAdmin && form.organizerId !== user.id && <div className="field-help">代理予約として登録し、予約者に通知します。</div>}
+                {isAdmin && form.organizerId !== user.id && <div className="field-help">代理予約になります（予約者に通知）</div>}
               </div>
 
               <label className="field-label" htmlFor="f-participants">
@@ -649,7 +663,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
                 </label>
                 {form.online && room && !room.equipmentIds.includes('teams') && (
                   <div className="field-help" style={{ color: 'var(--c-warning-700)' }}>
-                    この会議室には Teams 対応の設備がありません。ノートPC等をご持参ください。
+                    この会議室には Teams 用の設備がありません
                   </div>
                 )}
               </div>
@@ -658,7 +672,7 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
               <div className="field" style={{ paddingTop: 8 }}>
                 <label className="check">
                   <input type="checkbox" checked={form.isPrivate} onChange={(e) => set('isPrivate', e.target.checked)} />
-                  会議名を他の利用者に表示しない（非公開）
+                  会議名をほかの人に表示しない
                 </label>
               </div>
 
@@ -682,12 +696,19 @@ function ReserveForm({ editing, copyFrom }: { editing?: Reservation; copyFrom?: 
             )}
           </div>
           <div className="card-footer reserve-footer">
-            <button type="button" className="btn btn-secondary btn-lg" onClick={() => navigate(-1)}>
-              キャンセル
+            <button type="button" className="btn btn-secondary btn-lg" onClick={() => navigate(-1)} disabled={!!busy}>
+              戻る
             </button>
-            <button type="submit" className="btn btn-primary btn-lg" data-testid="submit-reservation" aria-disabled={!canSubmit}>
+            <Button
+              type="submit"
+              className="btn btn-primary btn-lg"
+              data-testid="submit-reservation"
+              aria-disabled={!canSubmit}
+              busy={busy === 'submit'}
+              busyLabel={editing ? '保存しています…' : room?.requiresApproval && !isAdmin ? '申請しています…' : '予約しています…'}
+            >
               {editing ? '変更を保存' : room?.requiresApproval && !isAdmin ? '承認を申請する' : recurring ? `${occurrences.length - (form.skipConflicts ? conflictCount : 0)}件を予約する` : '予約する'}
-            </button>
+            </Button>
           </div>
         </section>
       </form>
@@ -708,9 +729,11 @@ function Completed({ done }: { done: { created: Reservation[]; skipped: string[]
         <h1 className="page-title" style={{ textAlign: 'center' }}>
           {done.pending ? '承認申請を受け付けました' : '予約が完了しました'}
         </h1>
-        <p className="page-desc" style={{ textAlign: 'center' }}>
-          {done.pending ? '管理者の承認後に予約が確定します。結果は通知でお知らせします。' : '当日はお時間になりましたらご利用ください。'}
-        </p>
+        {done.pending && (
+          <p className="page-desc" style={{ textAlign: 'center' }}>
+            管理者の承認後に確定します。結果は通知でお知らせします。
+          </p>
+        )}
         <dl className="dl done-dl">
           <dt>会議名</dt>
           <dd style={{ fontWeight: 700 }}>{first.title}</dd>
@@ -751,17 +774,12 @@ function Completed({ done }: { done: { created: Reservation[]; skipped: string[]
             予約一覧へ
           </Link>
           <button type="button" className="btn btn-secondary" onClick={() => navigate('/search')}>
-            続けて予約する
+            続けて予約
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => downloadIcs(first, roomLabel(first.roomId), userMap.get(first.organizerId)?.name ?? '')}>
             <CalendarArrowDown /> カレンダーに追加
           </button>
         </div>
-        {done.created.length === 1 && (
-          <p className="text-xs muted" style={{ textAlign: 'center', marginTop: 14 }}>
-            <Repeat style={{ display: 'inline', width: 12, height: 12, verticalAlign: -2 }} /> 定例会議は「繰り返し」を設定すると一度にまとめて予約できます
-          </p>
-        )}
       </div>
     </div>
   );

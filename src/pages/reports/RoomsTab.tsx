@@ -144,7 +144,7 @@ export function RoomsTab({ data, fileSuffix }: { data: ReportData; fileSuffix: s
           </table>
         </div>
         <div className="card-footer muted text-xs">
-          定員充足率 = 平均利用人数 ÷ 定員。低い会議室は、より小さな会議室への誘導や用途の見直しの参考になります。
+          定員充足率 = 平均利用人数 ÷ 定員（低い会議室は人数に対して広すぎる可能性があります）
         </div>
       </section>
     </div>

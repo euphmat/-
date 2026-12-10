@@ -118,7 +118,7 @@ export function TimeGrid({ columns, onOpenReservation, onCreate, hourHeight = 52
       <div className="tg-scroll" ref={scrollRef}>
         <div
           className="tg-inner"
-          style={{ gridTemplateColumns: `56px repeat(${columns.length}, minmax(${minColWidth}px, 1fr))` }}
+          style={{ gridTemplateColumns: `56px repeat(${columns.length}, minmax(${minColWidth}px, 1fr))`, minWidth: 56 + columns.length * minColWidth }}
           role="grid"
           aria-label={ariaLabel}
         >

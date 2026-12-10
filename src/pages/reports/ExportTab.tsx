@@ -1,5 +1,6 @@
 import { CalendarRange, FileSpreadsheet, Lock, Printer } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '../../components/ui/Button';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { toast } from '../../components/ui/toast';
 import { downloadCsv, toCsv } from '../../domain/csv';
@@ -7,6 +8,7 @@ import { departmentStats, hourlyHeatmap, monthlyTrend, roomStats } from '../../d
 import { dayOfWeek, formatDate, formatDateTime, minutesToTime2, monthOf, WEEKDAYS_JA } from '../../domain/time';
 import { RESERVATION_STATUS_LABEL, ROOM_TYPE_LABEL } from '../../domain/types';
 import { useDepartmentMap, useIsAdmin, useRoomMap, useSiteMap, useUserMap } from '../../store/hooks';
+import { useBusy } from '../../store/network';
 import { useAppStore } from '../../store/store';
 import type { ReportData } from './useReportData';
 
@@ -28,6 +30,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
   const userMap = useUserMap();
   const deps = useDepartmentMap();
   const [mode, setMode] = useState<'month' | 'range'>('month');
+  const [busy, run] = useBusy();
   const [range, setRange] = useState({ from: data.from, to: data.to });
   const from = mode === 'month' ? data.from : range.from;
   const to = mode === 'month' ? data.to : range.to;
@@ -46,7 +49,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
     {
       key: 'detail',
       title: '予約一覧（明細）',
-      desc: '期間内のすべての予約（キャンセル・却下を含む）。会議名・予約者・利用人数などを含みます。',
+      desc: '期間内のすべての予約（キャンセル・却下を含む）',
       note: `${inRange.length.toLocaleString('ja-JP')}件`,
       adminOnly: true,
       run: () => {
@@ -80,7 +83,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
     {
       key: 'rooms',
       title: '会議室別集計',
-      desc: '会議室ごとの予約件数・利用時間・稼働率・平均利用人数・定員充足率。',
+      desc: '会議室ごとの予約件数・利用時間・稼働率・平均利用人数・定員充足率',
       run: () => {
         const rows = roomStats(reservations, data.rooms, from, to, settings);
         downloadCsv(
@@ -104,7 +107,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
     {
       key: 'departments',
       title: '部署別集計',
-      desc: '予約者の所属部署ごとの予約件数・利用時間・構成比・キャンセル率。',
+      desc: '部署ごとの予約件数・利用時間・構成比・キャンセル率',
       run: () => {
         const rows = departmentStats(reservations, data.rooms, users, departments, from, to);
         downloadCsv(
@@ -124,7 +127,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
     {
       key: 'hours',
       title: '時間帯別稼働率',
-      desc: '平日の曜日 × 時間帯ごとの稼働率（ヒートマップの元データ）。',
+      desc: '平日の曜日 × 時間帯ごとの稼働率',
       run: () => {
         const heat = hourlyHeatmap(reservations, data.rooms, from, to, settings);
         const rows = heat.weekdays.map((w, wi) => ({ w, values: heat.values[wi] }));
@@ -141,7 +144,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
     {
       key: 'monthly',
       title: '月次推移（直近12か月）',
-      desc: '月ごとの予約件数・利用時間・稼働率・キャンセル率。期間の指定にかかわらず、対象月までの12か月分を出力します。',
+      desc: '月ごとの予約件数・利用時間・稼働率・キャンセル率（対象月までの12か月分）',
       run: () => {
         const rows = monthlyTrend(reservations, data.rooms, monthOf(data.to), 12, settings, today);
         downloadCsv(
@@ -189,7 +192,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
             </div>
           )}
           <p className="muted text-sm" style={{ margin: 0 }}>
-            対象：{siteName}（会議室 {data.rooms.length}室）。CSV は Excel で開けるよう BOM 付き UTF-8 で出力します。
+            対象：{siteName}（{data.rooms.length}室）・CSV は Excel でそのまま開けます
           </p>
         </div>
       </section>
@@ -211,16 +214,17 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
                   </div>
                   <div className="muted text-sm">{r.desc}</div>
                 </div>
-                <button
-                  type="button"
+                <Button
                   className="btn btn-secondary btn-sm"
-                  disabled={locked || !valid}
-                  onClick={r.run}
+                  disabled={locked || !valid || (!!busy && busy !== r.key)}
+                  busy={busy === r.key}
+                  busyLabel="作成中…"
+                  onClick={() => void run(r.key, r.run, 'read')}
                   data-testid={`export-${r.key}`}
                   title={locked ? '管理者のみ出力できます' : undefined}
                 >
                   {locked ? <Lock /> : <FileSpreadsheet />} CSV出力
-                </button>
+                </Button>
               </li>
             );
           })}
@@ -230,7 +234,7 @@ export function ExportTab({ data, siteName, today, onPrint }: Props) {
             </span>
             <div className="report-info">
               <div className="report-title">利用状況サマリー（印刷・PDF）</div>
-              <div className="muted text-sm">サマリー画面を印刷します。印刷ダイアログで「PDFに保存」を選ぶと PDF にできます。</div>
+              <div className="muted text-sm">印刷画面で「PDFに保存」を選ぶと PDF になります</div>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onPrint}>
               <Printer /> 印刷

@@ -4,7 +4,9 @@ import { formatDate, formatDateTime, formatDuration, formatRange } from '../../d
 import type { Reservation } from '../../domain/types';
 import { isEditable, isPast } from '../../domain/validation';
 import { useCurrentUser, useDepartmentMap, useNow, useRoomLabel, useRoomMap, useUserMap } from '../../store/hooks';
+import { useState } from 'react';
 import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 import { approveWithToast, cancelWithConfirm, downloadIcs, rejectWithConfirm } from './actions';
 import { canManage, canSeeDetails } from './display';
@@ -29,6 +31,7 @@ export function ReservationDetail({ reservation: r, onDone, compact }: Props) {
   const visible = canSeeDetails(r, user);
   const manageable = canManage(r, user) && isEditable(r, now);
   const past = isPast(r, now);
+  const [approving, setApproving] = useState(false);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -60,8 +63,8 @@ export function ReservationDetail({ reservation: r, onDone, compact }: Props) {
         <div className="alert alert-warning">
           <ShieldCheck />
           <div>
-            <div className="alert-title">管理者の承認待ちです</div>
-            <div className="text-sm">承認されると予約が確定し、予約者に通知されます。</div>
+            <div className="alert-title">承認待ち</div>
+            <div className="text-sm">管理者が承認すると予約が確定します。</div>
           </div>
         </div>
       )}
@@ -161,18 +164,23 @@ export function ReservationDetail({ reservation: r, onDone, compact }: Props) {
       <div className="row-wrap" style={{ paddingTop: 4 }}>
         {user.role === 'admin' && r.status === 'pending' && (
           <>
-            <button
-              type="button"
+            <Button
               className="btn btn-success btn-sm"
-              onClick={() => {
-                if (approveWithToast([r.id])) onDone?.();
+              busy={approving}
+              busyLabel="承認しています…"
+              onClick={async () => {
+                setApproving(true);
+                const ok = await approveWithToast([r.id]);
+                setApproving(false);
+                if (ok) onDone?.();
               }}
             >
               <ShieldCheck /> 承認する
-            </button>
+            </Button>
             <button
               type="button"
               className="btn btn-danger-outline btn-sm"
+              disabled={approving}
               onClick={async () => {
                 if (await rejectWithConfirm(r)) onDone?.();
               }}
@@ -214,7 +222,7 @@ export function ReservationDetail({ reservation: r, onDone, compact }: Props) {
         )}
         {!visible && room && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate(`/reserve?room=${room.id}&date=${r.date}`)}>
-            <CalendarPlus /> この会議室の空きを探す
+            <CalendarPlus /> この会議室の空きを見る
           </button>
         )}
       </div>

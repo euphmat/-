@@ -19,7 +19,7 @@ import { createRng, type Rng } from './rng';
 /** デモデータの乱数シード（同じ日に生成すれば毎回同じデータになる） */
 const SEED = 20251015;
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const TITLES: Record<RoomType, string[]> = {
   meeting: [
@@ -361,7 +361,7 @@ function generateShowcase(ctx: Ctx) {
     rejected.status = 'rejected';
     rejected.decidedBy = me;
     rejected.decidedAt = new Date(new Date(rejected.createdAt).getTime() + 3 * 3600_000).toISOString();
-    rejected.rejectReason = '同時間帯に全社行事の準備が入っているため。別日程でのご申請をお願いします。';
+    rejected.rejectReason = '同じ時間に全社行事の準備があるため。別の日で申請してください。';
   }
 
   const approvedPast = base({ roomId: 'tk-r1', date: past(3), start: 14 * 60, end: 15 * 60, title: 'お客様来社', organizerId: hanako, attendees: 3, external: true });
@@ -393,30 +393,30 @@ function seasonalNotice(today: DateStr): Pick<Notice, 'title' | 'body'> {
   if (m === 11 || m === 12) {
     return {
       title: '年末年始の会議室利用について',
-      body: '年末年始休業期間中は、全拠点の会議室をご利用いただけません。\n休業期間前後は予約が集中しますので、お早めのご予約をお願いいたします。\n不要になった予約は速やかにキャンセルしてください。',
+      body: '年末年始の休業期間中は、全拠点の会議室を利用できません。\n休業前後は予約が混み合うため、早めに予約してください。\n使わない予約はキャンセルをお願いします。',
     };
   }
   if (m === 1 || m === 2) {
     return {
       title: '年度末に向けた会議室の混雑について',
-      body: '例年、2月〜3月は会議室の利用が増加します。\n定例会議はオンライン開催も併せてご検討ください。',
+      body: '2月〜3月は会議室が混み合います。\n定例会議はオンライン開催も検討してください。',
     };
   }
   if (m === 3 || m === 4) {
     return {
       title: '新年度の研修期間における大会議室の利用について',
-      body: '新入社員研修期間中は大会議室・研修室が優先的に研修に使用されます。\nご不便をおかけしますが、ご協力をお願いいたします。',
+      body: '新入社員研修の期間中は、大会議室・研修室を研修で優先して使います。',
     };
   }
   if (m === 7 || m === 8) {
     return {
       title: '夏季休業期間中の会議室利用について',
-      body: '夏季休業期間中は空調運転を縮小するため、会議室の利用を一部制限します。\n詳しくは総務部までお問い合わせください。',
+      body: '夏季休業期間中は空調運転を縮小するため、一部の会議室を利用できません。\n詳しくは総務部に問い合わせてください。',
     };
   }
   return {
     title: '会議室の空調運用について',
-    body: '省エネルギーの取り組みとして、会議室の空調は利用時間帯のみ運転します。\nご利用後は照明・空調の消し忘れにご注意ください。',
+    body: '省エネのため、会議室の空調は予約のある時間だけ運転します。\n利用後は照明と空調を消してください。',
   };
 }
 
@@ -426,13 +426,13 @@ function generateNotices(today: DateStr, osakaFirst: DateStr, osakaLast: DateStr
     {
       id: 'ntc_001', date: addDays(today, -9), category: 'important', pinned: true, createdBy: DEFAULT_USER_ID,
       title: '【全社】会議室利用ルールを改定しました',
-      body: '会議室の利用ルールを以下のとおり改定しました。\n\n・予約は15分単位、1回あたり最大8時間まで\n・予約は90日先まで可能です\n・大会議室・応接室の利用には管理者の承認が必要です\n・利用後は机・椅子を元の配置に戻してください\n・不要になった予約は必ずキャンセルしてください\n\n詳しくは「会議室利用ルール」をご確認ください。',
+      body: '会議室の利用ルールを次のとおり改定しました。\n\n・予約は15分単位、1回最大8時間\n・予約は90日先まで\n・大会議室・応接室は管理者の承認が必要\n・利用後は机・椅子を元の配置に戻す\n・使わない予約は必ずキャンセルする\n\n詳しくは利用ガイドの「利用ルール」を見てください。',
     },
     { id: 'ntc_002', date: addDays(today, -3), category: 'info', pinned: false, createdBy: DEFAULT_USER_ID, ...s },
     {
       id: 'ntc_003', date: addDays(today, -2), category: 'maintenance', pinned: false, createdBy: 'u03',
       title: '大阪本社 会議室3 内装工事に伴う利用停止のお知らせ',
-      body: `内装工事のため、以下の期間は大阪本社 会議室3 をご利用いただけません。\n\n期間: ${osakaFirst.replaceAll('-', '/')} 〜 ${osakaLast.replaceAll('-', '/')}\n\n期間中は会議室1・会議室2 をご利用ください。`,
+      body: `内装工事のため、次の期間は大阪本社 会議室3 を利用できません。\n\n期間: ${osakaFirst.replaceAll('-', '/')} 〜 ${osakaLast.replaceAll('-', '/')}\n\n期間中は会議室1・会議室2 を利用してください。`,
     },
     {
       id: 'ntc_004', date: addDays(today, -25), category: 'info', pinned: false, createdBy: 'u03',
@@ -442,12 +442,12 @@ function generateNotices(today: DateStr, osakaFirst: DateStr, osakaLast: DateStr
     {
       id: 'ntc_005', date: addDays(today, -41), category: 'info', pinned: false, createdBy: DEFAULT_USER_ID,
       title: 'Web会議ブースのご利用について',
-      body: 'Web会議ブースは1回2時間までを目安にご利用ください。\n長時間の作業やご利用人数が多い場合は会議室をご予約ください。',
+      body: 'Web会議ブースは1回2時間までを目安に使ってください。\n長時間の作業や人数が多いときは会議室を予約してください。',
     },
     {
       id: 'ntc_006', date: addDays(today, -63), category: 'info', pinned: false, createdBy: DEFAULT_USER_ID,
       title: '施設予約システムをリニューアルしました',
-      body: '施設予約システムをリニューアルしました。\nスマートフォンからも空き状況の確認・予約ができるようになりました。\nご不明な点は「お問い合わせ」からご連絡ください。',
+      body: '施設予約システムをリニューアルしました。\n空き状況の確認と予約がスマートフォンからもできます。\nわからない点は利用ガイドの「お問い合わせ」から連絡してください。',
     },
   ];
 }

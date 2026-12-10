@@ -1,5 +1,6 @@
 import { CalendarOff, CircleAlert, Lock, Unlock } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
+import { Button } from '../../components/ui/Button';
 import { confirmDialog } from '../../components/ui/confirm';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Empty } from '../../components/ui/Empty';
@@ -10,6 +11,7 @@ import { isOffDay } from '../../domain/holidays';
 import { addDays, diffDays, eachDay, formatDate, formatDateTime, formatRange, nowMinutes, toDateStr } from '../../domain/time';
 import type { Block } from '../../domain/types';
 import { useNow, useRoomLabel, useSortedSites, useUserMap } from '../../store/hooks';
+import { request, useBusy } from '../../store/network';
 import { addBlocks, deleteBlocks, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -83,26 +85,29 @@ export default function AdminBlocks() {
   const toggleRoom = (id: string) => setRoomIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const allSelected = siteRooms.length > 0 && siteRooms.every((r) => roomIds.includes(r.id));
 
-  const submit = (ev: FormEvent) => {
+  const [busy, run] = useBusy();
+  const submit = async (ev: FormEvent) => {
     ev.preventDefault();
+    if (busy) return;
     const errs: Record<string, string> = {};
     if (!roomIds.length) errs.rooms = '対象の会議室を選択してください';
     if (to < from) errs.dates = '終了日は開始日以降にしてください';
     else if (diffDays(from, to) >= MAX_DAYS) errs.dates = `期間は${MAX_DAYS}日以内で指定してください`;
-    else if (!dates.length) errs.dates = '対象となる日がありません（土日祝を除く設定を確認してください）';
+    else if (!dates.length) errs.dates = '対象の日がありません（「土日・祝日を除く」を確認）';
     if (e <= s) errs.time = '終了時刻は開始時刻より後にしてください';
-    if (!reason.trim()) errs.reason = '理由を入力してください（予約画面に表示されます）';
-    if (conflicts.length && !cancelConflicts) errs.conflicts = '重複する予約の扱いを確認してください';
+    if (!reason.trim()) errs.reason = '理由を入力してください';
+    if (conflicts.length && !cancelConflicts) errs.conflicts = '重なる予約をキャンセルする場合はチェックを入れてください';
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    const res = addBlocks({ roomIds, dates, start: s, end: e, reason: reason.trim(), cancelConflicts });
+    const res = await run('submit', () => addBlocks({ roomIds, dates, start: s, end: e, reason: reason.trim(), cancelConflicts }));
+    if (!res) return;
     if (!res.ok) {
       setErrors({ form: res.error });
       return;
     }
     toast.success(
       '利用停止を設定しました',
-      `${roomIds.length}室・${dates.length}日${res.value.cancelled ? `／予約${res.value.cancelled}件をキャンセルし予約者に通知しました` : ''}`,
+      `${roomIds.length}室・${dates.length}日${res.value.cancelled ? `・予約${res.value.cancelled}件をキャンセル（予約者に通知）` : ''}`,
     );
     setRoomIds([]);
     setReason('');
@@ -133,24 +138,26 @@ export default function AdminBlocks() {
 
   const release = async (g: Group) => {
     const target = g.blocks.filter((b) => b.date >= today);
-    const res = await confirmDialog({
+    await confirmDialog({
       title: '利用停止を解除しますか？',
-      message: `${g.roomIds.map(roomLabel).join('、')} の ${periodText(g.dates.filter((d) => d >= today))}（${timeText(g, settings)}）が再び予約できるようになります。利用停止によりキャンセルされた予約は元に戻りません。`,
+      message: `${g.roomIds.map(roomLabel).join('、')}\n${periodText(g.dates.filter((d) => d >= today))}（${timeText(g, settings)}）\n利用停止でキャンセルした予約は戻りません。`,
       confirmLabel: '解除する',
+      busyLabel: '解除しています…',
+      onConfirm: async () => {
+        const r = await request(() => deleteBlocks(target.map((b) => b.id)));
+        if (r.ok) toast.success('利用停止を解除しました');
+        else toast.error('解除できませんでした', r.error);
+      },
     });
-    if (!res.confirmed) return;
-    const r = deleteBlocks(target.map((b) => b.id));
-    if (r.ok) toast.success('利用停止を解除しました', `${r.value}件の枠を解除しました`);
-    else toast.error('解除できませんでした', r.error);
   };
 
   const list = tab === 'upcoming' ? groups.upcoming : groups.past;
 
   return (
     <div className="page">
-      <AdminHeader title="利用停止設定" desc="メンテナンスや工事、社内行事などで会議室を使えない日時を設定します。設定した時間帯は予約できなくなり、予約画面に理由が表示されます。" />
+      <AdminHeader title="利用停止設定" />
       <div className="blocks-layout">
-        <form className="card" onSubmit={submit} noValidate aria-label="利用停止の設定">
+        <form className="card" onSubmit={(ev) => void submit(ev)} noValidate aria-label="利用停止の設定" aria-busy={!!busy}>
           <div className="card-header bordered">
             <h2 className="card-title">
               <Lock size={17} aria-hidden="true" /> 利用停止を設定
@@ -234,7 +241,7 @@ export default function AdminBlocks() {
               <FieldError message={errors.time} />
             </div>
 
-            <Field label="理由" required error={errors.reason} htmlFor="blk-reason" help="予約画面やタイムラインに表示されます">
+            <Field label="理由" required error={errors.reason} htmlFor="blk-reason" help="予約画面とタイムラインに表示">
               <input id="blk-reason" className="input" value={reason} maxLength={40} onChange={(ev) => setReason(ev.target.value)} placeholder="例: 定期メンテナンス" />
               <div className="row-wrap" style={{ gap: 6, marginTop: 8 }}>
                 {REASONS.map((r) => (
@@ -254,7 +261,7 @@ export default function AdminBlocks() {
                       <strong>{roomIds.length}室</strong> × <strong>{dates.length}日</strong>（{periodText(dates)}・{allDay ? '終日' : formatRange(s, e)}）
                     </>
                   ) : (
-                    '会議室と期間を選ぶと、対象と重複する予約を確認できます'
+                    '会議室と期間を選ぶと、重なる予約を確認できます'
                   )}
                 </span>
               </div>
@@ -287,9 +294,9 @@ export default function AdminBlocks() {
             </div>
           </div>
           <div className="card-footer" style={{ justifyContent: 'flex-end' }}>
-            <button type="submit" className="btn btn-primary" data-testid="submit-block">
+            <Button type="submit" className="btn btn-primary" busy={!!busy} busyLabel="設定しています…" data-testid="submit-block">
               <Lock /> 利用停止を設定
-            </button>
+            </Button>
           </div>
         </form>
 

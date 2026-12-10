@@ -4,12 +4,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DayBar } from '../components/room/DayBar';
 import { RoomImage } from '../components/room/RoomImage';
 import { DatePicker } from '../components/ui/DatePicker';
+import { Spinner } from '../components/ui/Spinner';
 import { EquipmentIcon } from '../components/ui/EquipmentIcon';
 import { TimeSelect } from '../components/ui/TimeSelect';
 import { suggestTimes, type TimeRange } from '../domain/availability';
 import { addDays, floorTo, formatDateLong, formatDuration, formatRange, minutesToTime2, nowMinutes, toDateStr } from '../domain/time';
 import { ROOM_TYPE_LABEL, ROOM_TYPES, type Room } from '../domain/types';
 import { useDocumentTitle, useEquipmentMap, useSiteMap, useSortedSites } from '../store/hooks';
+import { useSimulatedQuery } from '../store/network';
 import { toggleFavorite, useAppStore } from '../store/store';
 import { matchRoom } from './roomFilter';
 import { criteriaToParams, defaultCriteria, lastSite, paramsToCriteria, PEOPLE_OPTIONS, rememberSite, SORT_LABEL, type SearchCriteria, type SortKey } from './searchParams';
@@ -76,7 +78,11 @@ export function SearchPage() {
     return list.sort(cmp[c.sort]);
   }, [rooms, c, siteMap, eqMap, index, duration, settings, today, earliest, sites, favorites]);
 
-  const freeCount = results.filter((r) => r.free).length;
+  // 条件を変えるたびに少し待ってから結果を出す（検索中は前の結果を薄く表示）
+  const query = useSimulatedQuery(results, criteriaToParams(c));
+  const shown = query.value;
+  const loading = query.loading;
+  const freeCount = shown?.filter((r) => r.free).length ?? 0;
   const filterEquipment = [...equipment].filter((e) => e.filterable).sort((a, b) => a.order - b.order);
   const activeFilterCount = c.eq.length + c.types.length + (c.people ? 1 : 0) + (c.q ? 1 : 0) + (c.onlyFree ? 1 : 0);
 
@@ -93,7 +99,6 @@ export function SearchPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">会議室を探す</h1>
-          <p className="page-desc">条件を指定すると、空いている会議室がすぐに表示されます。</p>
         </div>
         <div className="page-actions only-mobile" style={{ display: 'none' }}>
           <button type="button" className="btn btn-secondary" onClick={() => setFiltersOpen(true)}>
@@ -106,9 +111,12 @@ export function SearchPage() {
         <aside className="card search-filters" data-open={filtersOpen} aria-label="検索条件">
           <div className="card-header bordered">
             <h2 className="card-title" style={{ fontSize: 15 }}>
-              条件を指定して検索
+              検索条件
             </h2>
             <span className="spacer" />
+            <button type="button" className="link-btn" onClick={() => setParams(criteriaToParams({ ...defaults, site: c.site }), { replace: true })}>
+              <RotateCcw /> クリア
+            </button>
             <button type="button" className="icon-btn icon-btn-sm only-mobile" style={{ display: 'none' }} onClick={() => setFiltersOpen(false)} aria-label="閉じる">
               <X />
             </button>
@@ -168,7 +176,7 @@ export function SearchPage() {
             </div>
             <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="field-label" style={{ marginBottom: 6 }}>
-                設備条件
+                設備
               </legend>
               <div className="stack" style={{ gap: 8 }}>
                 {filterEquipment.map((eq) => (
@@ -180,37 +188,39 @@ export function SearchPage() {
               </div>
             </fieldset>
             <label className="field">
-              <span className="field-label">フリーワード</span>
-              <input className="input" placeholder="会議室名・設備など" value={c.q} onChange={(e) => update({ q: e.target.value })} />
+              <span className="field-label">キーワード</span>
+              <input className="input" placeholder="会議室名・設備" value={c.q} onChange={(e) => update({ q: e.target.value })} />
             </label>
-            <label className="switch">
-              <input type="checkbox" checked={c.onlyFree} onChange={(e) => update({ onlyFree: e.target.checked })} />
-              <span className="switch-track" />
-              空いている会議室のみ表示
-            </label>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <button type="button" className="link-btn" onClick={() => setParams(criteriaToParams({ ...defaults, site: c.site }), { replace: true })}>
-                <RotateCcw /> 条件をクリア
-              </button>
-              <button type="button" className="btn btn-primary only-mobile" style={{ display: 'none' }} onClick={() => setFiltersOpen(false)}>
-                {results.length}件を表示
-              </button>
-            </div>
+            <button type="button" className="btn btn-primary only-mobile" style={{ display: 'none' }} onClick={() => setFiltersOpen(false)}>
+              {results.length}件を表示
+            </button>
           </div>
         </aside>
         {filtersOpen && <div className="filters-backdrop" onClick={() => setFiltersOpen(false)} aria-hidden="true" />}
 
-        <section className="search-results-col" aria-live="polite">
+        <section className="search-results-col" aria-busy={loading}>
           <div className="results-head">
-            <div>
-              <h2 className="results-title">
-                検索結果 <span className="num">{results.length}</span>件
-              </h2>
+            <div aria-live="polite">
+              {loading ? (
+                <h2 className="results-title loading-note" style={{ fontSize: 17 }}>
+                  <Spinner size="md" />
+                  検索しています…
+                </h2>
+              ) : (
+                <h2 className="results-title">
+                  空室 <span className="num">{freeCount}</span>件<span className="results-total">／{shown?.length ?? 0}室</span>
+                </h2>
+              )}
               <div className="muted text-sm">
-                {formatDateLong(c.date)} {formatRange(c.start, c.end)}・空室 <strong style={{ color: 'var(--c-success-700)' }}>{freeCount}</strong>件
+                {formatDateLong(c.date)} {formatRange(c.start, c.end)}
               </div>
             </div>
             <span className="spacer" />
+            <label className="switch">
+              <input type="checkbox" checked={c.onlyFree} onChange={(e) => update({ onlyFree: e.target.checked })} />
+              <span className="switch-track" />
+              <span className="text-sm">空室のみ</span>
+            </label>
             <label className="row" style={{ gap: 8 }}>
               <span className="text-sm muted nowrap">並び替え</span>
               <select className="select select-sm" value={c.sort} onChange={(e) => update({ sort: e.target.value as SortKey })} style={{ width: 150 }}>
@@ -223,38 +233,50 @@ export function SearchPage() {
             </label>
           </div>
 
-          {inPast && (
+          {!loading && inPast && (
             <div className="alert alert-warning" style={{ marginBottom: 12 }}>
               <CircleAlert />
-              <div>指定した時間はすでに過ぎています。日時を変更してください。</div>
+              <div>指定の時間は過ぎています。</div>
             </div>
           )}
-          {!inPast && results.length > 0 && freeCount === 0 && (
+          {!loading && !inPast && shown && shown.length > 0 && freeCount === 0 && (
             <div className="alert alert-info" style={{ marginBottom: 12 }}>
               <Clock />
-              <div>指定の時間帯に空いている会議室はありません。各会議室の「空いている時間」から近い時間を選べます。</div>
+              <div>この時間帯に空いている会議室はありません。</div>
             </div>
           )}
 
-          {results.length === 0 ? (
+          {!shown ? (
+            <ul className="result-list" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="card result-item">
+                  <span className="skeleton result-img" />
+                  <div className="result-body stack" style={{ gap: 10 }}>
+                    <span className="skeleton" style={{ width: '42%', height: 18 }} />
+                    <span className="skeleton" style={{ width: '64%', height: 13 }} />
+                    <span className="skeleton" style={{ width: '88%', height: 26, marginTop: 8 }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : shown.length === 0 ? (
             <div className="card">
               <div className="empty">
                 <Filter aria-hidden="true" />
-                <div className="empty-title">条件に合う会議室がありません</div>
-                <div className="text-sm">人数や設備の条件を減らしてお試しください。</div>
+                <div className="empty-title">条件に合う会議室はありません</div>
                 <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={() => setParams(criteriaToParams({ ...defaults, site: 'all' }), { replace: true })}>
                   条件をクリア
                 </button>
               </div>
             </div>
           ) : (
-            <ul className="result-list">
-              {results.map(({ room, free, suggestions }) => {
+            <ul className={`result-list${loading ? ' is-stale' : ''}`} inert={loading}>
+              {shown.map(({ room, free, suggestions }) => {
                 const fav = favorites?.includes(room.id) ?? false;
                 return (
                   <li key={room.id} className="card result-item" data-testid={`result-${room.id}`}>
                     <Link to={`/rooms/${room.id}`} className="result-img-link" aria-label={`${room.name}の詳細`}>
-                      <RoomImage room={room} className="result-img" />
+                      <RoomImage room={room} className="result-img" sizes="208px" />
                     </Link>
                     <div className="result-body">
                       <div className="row" style={{ gap: 6, alignItems: 'flex-start' }}>
@@ -304,7 +326,7 @@ export function SearchPage() {
                       <DayBar roomId={room.id} date={c.date} window={{ start: c.start, end: c.end }} conflict={!free} />
                       {!free && suggestions.length > 0 && !inPast && (
                         <div className="row-wrap" style={{ gap: 6, marginTop: 8 }}>
-                          <span className="text-sm muted">空いている時間:</span>
+                          <span className="text-sm muted">近い空き時間</span>
                           {suggestions.map((s) => (
                             <button type="button" key={s.start} className="chip" style={{ height: 28 }} onClick={() => navigate(reserveHref(room.id, s.start, s.end))}>
                               {formatRange(s.start, s.end)}

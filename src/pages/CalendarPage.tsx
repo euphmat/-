@@ -129,7 +129,6 @@ export function CalendarPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">利用状況（カレンダー）</h1>
-          <p className="page-desc">拠点ごとの会議室の予約状況と稼働状況を確認できます。空いている時間をクリック／ドラッグすると予約できます。</p>
         </div>
         <div className="page-actions">
           <Link to={`/reports?site=${site}`} className="btn btn-secondary">
@@ -217,7 +216,7 @@ export function CalendarPage() {
 
           {rooms.length === 0 ? (
             <div className="empty">
-              <div className="empty-title">この拠点には会議室が登録されていません</div>
+              <div className="empty-title">この拠点に会議室はありません</div>
             </div>
           ) : view === 'month' ? (
             <>
@@ -227,7 +226,7 @@ export function CalendarPage() {
                 onPickDay={(d) => update({ date: d, view: null })}
               />
               <p className="hint" style={{ marginTop: 8 }}>
-                各日の数値はコアタイム（{minutesToTime(settings.coreStart)}〜{minutesToTime(settings.coreEnd)}）の稼働率と予約件数です。日付をクリックすると、その日の予約状況を表示します。
+                数値は稼働率（{minutesToTime(settings.coreStart)}〜{minutesToTime(settings.coreEnd)}）と予約件数。日付をクリックでその日の表示へ
               </p>
             </>
           ) : (
@@ -240,7 +239,7 @@ export function CalendarPage() {
                 scrollKey={`${view}-${date}-${site}`}
                 minColWidth={view === 'day' ? 112 : 120}
               />
-              <ReservationLegend hint="空いている時間をクリック／ドラッグすると、その時間で予約できます" />
+              <ReservationLegend hint="空き時間をクリック・ドラッグして予約" />
             </>
           )}
         </div>

@@ -1,5 +1,4 @@
-import { Check, Info, Maximize, ShieldCheck, Star, Users } from 'lucide-react';
-import { Building } from 'lucide-react';
+import { Building, Check, Info, Maximize, ShieldCheck, Star, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { ROOM_TYPE_LABEL, type Room } from '../../domain/types';
 import { useAppStore } from '../../store/store';
@@ -20,7 +19,7 @@ export function RoomPanel({ room, reserveHref }: Props) {
   if (!room) {
     return (
       <aside className="card room-panel">
-        <div className="card-body muted text-sm">会議室を選択すると詳細が表示されます。</div>
+        <div className="card-body muted text-sm">会議室を選んでください</div>
       </aside>
     );
   }
@@ -45,7 +44,7 @@ export function RoomPanel({ room, reserveHref }: Props) {
         </button>
       </div>
       <div className="card-body">
-        <RoomImage room={room} className="room-panel-img" />
+        <RoomImage room={room} className="room-panel-img" sizes="320px" eager />
         <h3 className="room-panel-name">
           {sites.get(room.siteId)?.name} {room.name}
         </h3>
@@ -81,19 +80,19 @@ export function RoomPanel({ room, reserveHref }: Props) {
         {room.requiresApproval && (
           <div className="alert alert-info" style={{ marginTop: 12, padding: '8px 10px' }}>
             <ShieldCheck />
-            <span className="text-sm">この会議室の利用には管理者の承認が必要です</span>
+            <span className="text-sm">予約には管理者の承認が必要です</span>
           </div>
         )}
         {room.status !== 'active' && (
           <div className="alert alert-warning" style={{ marginTop: 12, padding: '8px 10px' }}>
             <Info />
-            <span className="text-sm">現在利用停止中です</span>
+            <span className="text-sm">利用停止中</span>
           </div>
         )}
         <div className="stack" style={{ gap: 8, marginTop: 16 }}>
           {room.status === 'active' ? (
             <Link to={reserveHref} className="btn btn-primary btn-lg btn-block" data-testid="panel-reserve">
-              この会議室を予約する
+              この会議室を予約
             </Link>
           ) : (
             <button type="button" className="btn btn-primary btn-lg btn-block" disabled>

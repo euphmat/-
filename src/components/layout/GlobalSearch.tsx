@@ -38,7 +38,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     const out: Hit[] = [];
     for (const site of sites) {
       if (normalize(site.name + site.area).includes(nq)) {
-        out.push({ key: `s-${site.id}`, icon: 'site', title: site.name, sub: `${site.area}・拠点の会議室を表示`, to: `/search?site=${site.id}` });
+        out.push({ key: `s-${site.id}`, icon: 'site', title: site.name, sub: `${site.area}・この拠点の会議室`, to: `/search?site=${site.id}` });
       }
     }
     for (const room of rooms) {
@@ -57,10 +57,10 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     }
     for (const eq of eqMap.values()) {
       if (normalize(eq.name + (eq.filterLabel ?? '')).includes(nq) && eq.filterable) {
-        out.push({ key: `e-${eq.id}`, icon: 'action', title: `「${eq.filterLabel ?? eq.name}」で空室を検索`, sub: '設備条件で絞り込み', to: `/search?eq=${eq.id}` });
+        out.push({ key: `e-${eq.id}`, icon: 'action', title: `「${eq.filterLabel ?? eq.name}」で空室を検索`, sub: '設備で絞り込む', to: `/search?eq=${eq.id}` });
       }
     }
-    out.push({ key: 'kw', icon: 'action', title: `「${q.trim()}」で空室を検索`, sub: 'フリーワード検索', to: `/search?q=${encodeURIComponent(q.trim())}` });
+    out.push({ key: 'kw', icon: 'action', title: `「${q.trim()}」で空室を検索`, sub: 'キーワード検索', to: `/search?q=${encodeURIComponent(q.trim())}` });
     return out.slice(0, 12);
   }, [q, rooms, sites, siteMap, eqMap]);
 

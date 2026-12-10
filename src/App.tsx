@@ -46,7 +46,7 @@ export function App() {
   if (error) {
     return (
       <div className="boot">
-        <p>データの読み込みに失敗しました。</p>
+        <p>データを読み込めませんでした。</p>
         <p className="text-sm">{error}</p>
         <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
           再読み込み

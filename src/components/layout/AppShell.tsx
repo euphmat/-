@@ -4,6 +4,7 @@ import { ConfirmHost } from '../ui/ConfirmHost';
 import { ToastRegion } from '../ui/ToastRegion';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
+import { TopProgress } from './TopProgress';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -23,6 +24,7 @@ export function AppShell() {
         メインコンテンツへ移動
       </a>
       <ScrollToTop />
+      <TopProgress />
       <Header onToggleSidebar={() => setDrawer((v) => !v)} sidebarOpen={drawer} />
       <div className="app-body">
         <div className="sidebar-col">

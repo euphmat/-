@@ -83,7 +83,7 @@ export default function AdminLogs() {
     <div className="page">
       <AdminHeader
         title="操作ログ"
-        desc="予約・承認・マスタ変更などの操作履歴です。最新1,000件まで保存されます。"
+        desc="最新1,000件を保存"
         actions={
           <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!filtered.length}>
             <Download /> CSV出力
@@ -136,7 +136,7 @@ export default function AdminLogs() {
           )}
         </div>
         {filtered.length === 0 ? (
-          <Empty title="条件に一致する操作ログがありません" />
+          <Empty title="条件に合う操作ログはありません" />
         ) : (
           <div className="table-wrap">
             <table className="table">

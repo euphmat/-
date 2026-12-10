@@ -91,7 +91,8 @@ export function HomePage() {
         <div className="demo-banner" role="note">
           <Info aria-hidden="true" />
           <span>
-            これはデモ環境です。右上の利用者メニューから <strong>一般利用者 / 管理者</strong> を切り替えて、「予約 → 承認」の流れを試せます。データはこのブラウザ内に保存されます。
+            <strong style={{ marginRight: 10 }}>デモ環境</strong>
+            右上のメニューで利用者（一般／管理者）を切り替えられます。データはこのブラウザだけに保存されます。
           </span>
           <button
             type="button"
@@ -154,13 +155,12 @@ export function HomePage() {
                 ))}
               </div>
               <Link to={`/calendar?site=${criteria.site === 'all' ? (sites[0]?.id ?? '') : criteria.site}&date=${criteria.date}`} className="btn btn-secondary btn-sm hide-mobile">
-                <LayoutList /> 一覧で表示
+                <LayoutList /> カレンダーで見る
               </Link>
             </div>
             {rooms.length === 0 ? (
               <div className="empty">
-                <div className="empty-title">条件に合う会議室がありません</div>
-                <div className="text-sm">検索条件を変更してください</div>
+                <div className="empty-title">条件に合う会議室はありません</div>
               </div>
             ) : view === 'day' ? (
               <Timeline
@@ -193,7 +193,7 @@ export function HomePage() {
                 }}
               />
             )}
-            {view === 'day' && <ReservationLegend showFree hint="空いている時間をドラッグすると、その時間で予約できます" />}
+            {view === 'day' && <ReservationLegend showFree hint="空き時間をドラッグして予約" />}
           </div>
         </section>
 
@@ -257,7 +257,7 @@ function LinksCard() {
   const links = [
     { to: '/guide?tab=guide', label: '利用ガイド', icon: BookOpen, color: '#7c3aed' },
     { to: '/facilities?view=map', label: 'フロアマップ', icon: MapIcon, color: '#0b4ea2' },
-    { to: '/guide?tab=rules', label: '会議室利用ルール', icon: LayoutList, color: '#0b4ea2' },
+    { to: '/guide?tab=rules', label: '利用ルール', icon: LayoutList, color: '#0b4ea2' },
     { to: '/guide?tab=contact', label: 'お問い合わせ', icon: Headphones, color: '#7c3aed' },
   ];
   return (

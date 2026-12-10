@@ -2,6 +2,7 @@ import { Download, LogIn, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Avatar } from '../../components/ui/Avatar';
+import { Button } from '../../components/ui/Button';
 import { Empty } from '../../components/ui/Empty';
 import { Field } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
@@ -11,6 +12,7 @@ import { downloadCsv, toCsv } from '../../domain/csv';
 import { newId } from '../../domain/id';
 import type { User, UserRole } from '../../domain/types';
 import { useDepartmentMap } from '../../store/hooks';
+import { useBusy } from '../../store/network';
 import { addDepartment, saveUser, switchUser, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -62,7 +64,7 @@ export default function AdminUsers() {
 
   const actAs = (u: User) => {
     switchUser(u.id);
-    toast.success(`${u.name} さんに切り替えました`, u.role === 'admin' ? '管理者メニューが利用できます' : '一般利用者として操作できます');
+    toast.success(`${u.name} さんに切り替えました`, u.role === 'admin' ? '管理者' : '一般利用者');
     if (u.role !== 'admin') navigate('/');
   };
 
@@ -86,7 +88,6 @@ export default function AdminUsers() {
     <div className="page">
       <AdminHeader
         title="利用者管理"
-        desc="システムを利用する社員と権限（管理者・一般）を管理します。退職などで利用しなくなった方は「無効」にします（予約履歴は残ります）。"
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!list.length}>
@@ -174,7 +175,7 @@ export default function AdminUsers() {
           )}
         </div>
         {list.length === 0 ? (
-          <Empty title="条件に一致する利用者がいません" />
+          <Empty title="条件に合う利用者はいません" />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -210,7 +211,7 @@ export default function AdminUsers() {
                     <td className="right nowrap">
                       <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
                         {u.active && u.id !== currentUserId && (
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => actAs(u)} title="デモ用：この利用者として操作します">
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => actAs(u)} title="この利用者に切り替える（デモ用）">
                             <LogIn /> この利用者で操作
                           </button>
                         )}
@@ -250,9 +251,11 @@ function UserForm({ initial, onClose }: { initial?: User; onClose: () => void })
   const [newDep, setNewDep] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const patch = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const [busy, run] = useBusy();
 
-  const addDep = () => {
-    const res = addDepartment(newDep ?? '');
+  const addDep = async () => {
+    const res = await run('dep', () => addDepartment(newDep ?? ''));
+    if (!res) return;
     if (!res.ok) {
       setErrors((e) => ({ ...e, departmentId: res.error }));
       return;
@@ -263,8 +266,9 @@ function UserForm({ initial, onClose }: { initial?: User; onClose: () => void })
     toast.success('部署を追加しました', res.value.name);
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const errs: Record<string, string> = {};
     if (!f.name.trim()) errs.name = '氏名を入力してください';
     if (!f.kana.trim()) errs.kana = 'フリガナを入力してください';
@@ -273,15 +277,18 @@ function UserForm({ initial, onClose }: { initial?: User; onClose: () => void })
     if (!EMAIL_RE.test(f.email.trim())) errs.email = 'メールアドレスの形式が正しくありません';
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) return;
-    const res = saveUser({
-      id: initial?.id ?? newId('u'),
-      name: f.name.trim().replace(/\s+/g, ' '),
-      kana: f.kana.trim().replace(/[\s\u3000]+/g, ' '),
-      departmentId: f.departmentId,
-      email: f.email.trim(),
-      role: f.role,
-      active: f.active,
-    });
+    const res = await run('save', () =>
+      saveUser({
+        id: initial?.id ?? newId('u'),
+        name: f.name.trim().replace(/\s+/g, ' '),
+        kana: f.kana.trim().replace(/[\s\u3000]+/g, ' '),
+        departmentId: f.departmentId,
+        email: f.email.trim(),
+        role: f.role,
+        active: f.active,
+      }),
+    );
+    if (!res) return;
     if (!res.ok) {
       setErrors({ form: res.error });
       return;
@@ -295,19 +302,19 @@ function UserForm({ initial, onClose }: { initial?: User; onClose: () => void })
       open
       persistent
       title={initial ? '利用者を編集' : '利用者を追加'}
-      onClose={onClose}
+      onClose={busy ? () => undefined : onClose}
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={!!busy}>
             キャンセル
           </button>
-          <button type="submit" form="user-form" className="btn btn-primary">
+          <Button type="submit" form="user-form" className="btn btn-primary" disabled={busy === 'dep'} busy={busy === 'save'} busyLabel={initial ? '保存しています…' : '追加しています…'}>
             {initial ? '保存する' : '追加する'}
-          </button>
+          </Button>
         </>
       }
     >
-      <form id="user-form" className="form-stack" onSubmit={submit} noValidate>
+      <form id="user-form" className="form-stack" onSubmit={(e) => void submit(e)} aria-busy={!!busy} noValidate>
         {errors.form && <div className="alert alert-danger">{errors.form}</div>}
         <div className="form-cols">
           <Field label="氏名" required error={errors.name} htmlFor="uf-name">
@@ -342,22 +349,22 @@ function UserForm({ initial, onClose }: { initial?: User; onClose: () => void })
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
-                    addDep();
+                    void addDep();
                   }
                 }}
                 placeholder="新しい部署名"
                 autoFocus
               />
-              <button type="button" className="btn btn-primary btn-sm nowrap" onClick={addDep}>
+              <Button className="btn btn-primary btn-sm nowrap" onClick={() => void addDep()} busy={busy === 'dep'} busyLabel="追加中…">
                 追加
-              </button>
-              <button type="button" className="btn btn-ghost btn-sm nowrap" onClick={() => setNewDep(null)}>
+              </Button>
+              <button type="button" className="btn btn-ghost btn-sm nowrap" onClick={() => setNewDep(null)} disabled={busy === 'dep'}>
                 やめる
               </button>
             </div>
           )}
         </Field>
-        <Field label="メールアドレス" required error={errors.email} htmlFor="uf-email" help="予約の通知先として表示されます（デモのため実際には送信されません）">
+        <Field label="メールアドレス" required error={errors.email} htmlFor="uf-email" help="デモのためメールは送信されません">
           <input id="uf-email" className="input" type="email" value={f.email} maxLength={80} onChange={(e) => patch({ email: e.target.value })} placeholder="taro.yamada@example.com" />
         </Field>
         <div className="form-cols">
@@ -379,13 +386,13 @@ function UserForm({ initial, onClose }: { initial?: User; onClose: () => void })
             <label className="switch" style={{ minHeight: 36 }}>
               <input type="checkbox" checked={f.active} onChange={(e) => patch({ active: e.target.checked })} />
               <span className="switch-track" />
-              <span className="text-sm">{f.active ? '有効（ログイン・予約できる）' : '無効（予約者として選べない）'}</span>
+              <span className="text-sm">{f.active ? '有効' : '無効（予約者に選べない）'}</span>
             </label>
           </div>
         </div>
         {f.role === 'admin' && (
           <p className="muted text-xs" style={{ margin: 0 }}>
-            管理者は承認・マスタ管理・利用停止設定などの管理者メニューを利用でき、承認制の会議室も承認なしで予約できます。
+            管理者メニュー（承認・マスタ・利用停止など）を使えます。承認制の会議室も承認なしで予約できます。
           </p>
         )}
       </form>

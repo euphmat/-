@@ -1,6 +1,7 @@
 import { CalendarClock, Database, Download, Gauge, HardDrive, Palette, RotateCcw, Save, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import { Button } from '../../components/ui/Button';
 import { confirmDialog } from '../../components/ui/confirm';
 import { FieldError } from '../../components/ui/Field';
 import { TimeSelect } from '../../components/ui/TimeSelect';
@@ -9,6 +10,7 @@ import { DEFAULT_SETTINGS } from '../../data/masters';
 import { downloadBlob } from '../../domain/csv';
 import { formatDate, formatDuration, toDateStr } from '../../domain/time';
 import type { Settings } from '../../domain/types';
+import { request, useBusy } from '../../store/network';
 import { exportData, importData, resetDemoData, updateSettings, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -24,30 +26,31 @@ export default function AdminSettings() {
     if (location.hash === '#data') document.getElementById('data')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [location.hash]);
 
-  const save = () => {
-    const res = updateSettings({ ...draft, orgName: draft.orgName.trim(), systemName: draft.systemName.trim() || DEFAULT_SETTINGS.systemName });
+  const [busy, run] = useBusy();
+  const save = async () => {
+    const res = await run('save', () => updateSettings({ ...draft, orgName: draft.orgName.trim(), systemName: draft.systemName.trim() || DEFAULT_SETTINGS.systemName }));
+    if (!res) return;
     if (!res.ok) {
       setError(res.error);
       return;
     }
     setError(undefined);
     setDraft(res.value);
-    toast.success('設定を保存しました', '予約画面に反映されました');
+    toast.success('設定を保存しました');
   };
 
   return (
     <div className="page">
       <AdminHeader
         title="各種設定"
-        desc="システム名や予約ルール、稼働率の集計方法、データの管理を設定します。"
         actions={
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => setDraft(settings)} disabled={!dirty}>
+            <button type="button" className="btn btn-secondary" onClick={() => setDraft(settings)} disabled={!dirty || !!busy}>
               <RotateCcw /> 元に戻す
             </button>
-            <button type="button" className="btn btn-primary" onClick={save} disabled={!dirty} data-testid="save-settings">
+            <Button className="btn btn-primary" onClick={() => void save()} disabled={!dirty} busy={busy === 'save'} busyLabel="保存しています…" data-testid="save-settings">
               <Save /> 保存する
-            </button>
+            </Button>
           </>
         }
       />
@@ -57,8 +60,8 @@ export default function AdminSettings() {
         </div>
       )}
       <div className="settings-grid">
-        <SettingsCard icon={<Palette />} title="表示" desc="ヘッダーやブラウザのタブに表示される名前です。">
-          <Row label="組織名" help="システム名の前に小さく表示します（空欄の場合は表示しません）">
+        <SettingsCard icon={<Palette />} title="表示">
+          <Row label="組織名" help="空欄なら表示しない">
             <input className="input" value={draft.orgName} maxLength={30} onChange={(e) => patch({ orgName: e.target.value })} placeholder="例: 〇〇株式会社" aria-label="組織名" />
           </Row>
           <Row label="システム名">
@@ -66,7 +69,7 @@ export default function AdminSettings() {
           </Row>
         </SettingsCard>
 
-        <SettingsCard icon={<CalendarClock />} title="予約ルール" desc="一般利用者の予約に適用されます（管理者は一部の制限を受けません）。">
+        <SettingsCard icon={<CalendarClock />} title="予約ルール" desc="一般利用者に適用（管理者は一部の制限なし）">
           <Row label="予約できる時間帯">
             <div className="time-range">
               <TimeSelect value={draft.openTime} onChange={(v) => patch({ openTime: v })} min={6 * 60} max={12 * 60} step={30} ariaLabel="予約開始時刻" />
@@ -74,7 +77,7 @@ export default function AdminSettings() {
               <TimeSelect value={draft.closeTime} onChange={(v) => patch({ closeTime: v })} min={15 * 60} max={24 * 60} step={30} ariaLabel="予約終了時刻" />
             </div>
           </Row>
-          <Row label="時間の単位" help="予約の開始・終了時刻を何分刻みにするか">
+          <Row label="時間の単位" help="開始・終了時刻の刻み">
             <div className="segmented" role="group" aria-label="時間の単位">
               {([15, 30] as const).map((m) => (
                 <button key={m} type="button" aria-pressed={draft.slotMinutes === m} onClick={() => patch({ slotMinutes: m, defaultDuration: Math.max(m, Math.round(draft.defaultDuration / m) * m) })}>
@@ -83,7 +86,7 @@ export default function AdminSettings() {
               ))}
             </div>
           </Row>
-          <Row label="既定の利用時間" help="予約フォームを開いたときの終了時刻">
+          <Row label="既定の利用時間" help="予約画面を開いたときの長さ">
             <select className="select" value={draft.defaultDuration} onChange={(e) => patch({ defaultDuration: Number(e.target.value) })} aria-label="既定の利用時間">
               {[30, 60, 90, 120].map((m) => (
                 <option key={m} value={m}>
@@ -101,7 +104,7 @@ export default function AdminSettings() {
               ))}
             </select>
           </Row>
-          <Row label="予約できる期間" help="今日から何日先まで予約できるか">
+          <Row label="予約できる期間" help="今日から何日先まで">
             <select className="select" value={draft.maxAdvanceDays} onChange={(e) => patch({ maxAdvanceDays: Number(e.target.value) })} aria-label="予約できる期間">
               {[30, 60, 90, 180, 365].map((d) => (
                 <option key={d} value={d}>
@@ -119,7 +122,7 @@ export default function AdminSettings() {
           </Row>
         </SettingsCard>
 
-        <SettingsCard icon={<Gauge />} title="稼働率の集計" desc="利用状況・レポートの稼働率は、この時間帯の平日を100%として計算します。">
+        <SettingsCard icon={<Gauge />} title="稼働率の集計" desc="この時間帯の平日を100%として計算">
           <Row label="基準の時間帯">
             <div className="time-range">
               <TimeSelect value={draft.coreStart} onChange={(v) => patch({ coreStart: v })} min={6 * 60} max={12 * 60} step={30} ariaLabel="基準の開始時刻" />
@@ -128,7 +131,7 @@ export default function AdminSettings() {
             </div>
           </Row>
           <p className="muted text-xs" style={{ margin: 0 }}>
-            例：9:00〜18:00（9時間）のうち合計4時間30分使われた会議室の稼働率は 50% です。
+            例：9:00〜18:00（9時間）のうち4時間30分使われた会議室は 50%
           </p>
         </SettingsCard>
 
@@ -192,7 +195,7 @@ function DataCard() {
 
   const doExport = () => {
     downloadBlob(`meeting-room-backup-${toDateStr(new Date()).replaceAll('-', '')}.json`, new Blob([exportData()], { type: 'application/json' }));
-    toast.success('バックアップを書き出しました', `予約 ${reservationCount.toLocaleString('ja-JP')}件を含みます`);
+    toast.success('バックアップを書き出しました', `予約 ${reservationCount.toLocaleString('ja-JP')}件`);
   };
 
   const doImport = async (file: File | undefined) => {
@@ -200,13 +203,13 @@ function DataCard() {
     if (!file) return;
     const res = await confirmDialog({
       title: 'バックアップを取り込みますか？',
-      message: `「${file.name}」の内容で、現在のデータ（予約・マスタ・設定など）をすべて置き換えます。`,
+      message: `「${file.name}」の内容で、今のデータ（予約・マスタ・設定）をすべて置き換えます。`,
       confirmLabel: '取り込む',
       danger: true,
     });
     if (!res.confirmed) return;
     setBusy(true);
-    const r = await importData(await file.text());
+    const r = await request(async () => importData(await file.text()));
     setBusy(false);
     if (r.ok) {
       setImportError(undefined);
@@ -217,19 +220,19 @@ function DataCard() {
   const doReset = async () => {
     const res = await confirmDialog({
       title: 'デモデータを初期状態に戻しますか？',
-      message: '追加・変更した予約やマスタ、設定はすべて失われ、今日を基準にしたサンプルデータを作り直します。',
+      message: '追加・変更した予約・マスタ・設定は消え、今日を基準にサンプルデータを作り直します。',
       confirmLabel: '初期化する',
       danger: true,
     });
     if (!res.confirmed) return;
     setBusy(true);
-    await resetDemoData();
+    await request(() => resetDemoData());
     setBusy(false);
     toast.success('デモデータを初期化しました');
   };
 
   return (
-    <SettingsCard id="data" icon={<Database />} title="データ管理" desc="このデモはサーバーを使わず、データをブラウザ内に保存しています。">
+    <SettingsCard id="data" icon={<Database />} title="データ管理" desc="データはこのブラウザに保存しています">
       <div className="data-status">
         <HardDrive aria-hidden="true" />
         <div>
@@ -245,7 +248,7 @@ function DataCard() {
       <div className="data-actions">
         <div>
           <div className="settings-label">バックアップ</div>
-          <div className="muted text-xs">すべてのデータを JSON ファイルに書き出し・取り込みします。</div>
+          <div className="muted text-xs">すべてのデータを JSON ファイルで書き出し・取り込み</div>
         </div>
         <div className="row-wrap">
           <button type="button" className="btn btn-secondary btn-sm" onClick={doExport} disabled={busy}>
@@ -261,11 +264,11 @@ function DataCard() {
       <div className="data-actions">
         <div>
           <div className="settings-label">デモデータの初期化</div>
-          <div className="muted text-xs">今日を基準にしたサンプルの予約・お知らせを作り直します。</div>
+          <div className="muted text-xs">今日を基準にサンプルの予約・お知らせを作り直す</div>
         </div>
-        <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => void doReset()} disabled={busy} data-testid="reset-data">
+        <Button className="btn btn-danger-outline btn-sm" onClick={() => void doReset()} busy={busy} busyLabel="処理しています…" data-testid="reset-data">
           <RotateCcw /> 初期化する
-        </button>
+        </Button>
       </div>
     </SettingsCard>
   );

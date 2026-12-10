@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Button } from '../../components/ui/Button';
 import { confirmDialog } from '../../components/ui/confirm';
 import { Empty } from '../../components/ui/Empty';
 import { EquipmentIcon } from '../../components/ui/EquipmentIcon';
@@ -10,6 +11,7 @@ import { Modal } from '../../components/ui/Modal';
 import { toast } from '../../components/ui/toast';
 import { newId } from '../../domain/id';
 import type { Equipment, EquipmentIcon as IconName } from '../../domain/types';
+import { request, useBusy } from '../../store/network';
 import { deleteEquipment, reorderEquipment, saveEquipment, useAppStore } from '../../store/store';
 import { AdminHeader } from './AdminHeader';
 
@@ -37,31 +39,34 @@ export default function AdminEquipment() {
     reorderEquipment(ids);
   };
 
-  const toggleFilter = (eq: Equipment, on: boolean) => {
-    const res = saveEquipment({ ...eq, filterable: on, filterLabel: eq.filterLabel || `${eq.name}あり` });
-    if (res.ok) toast.success(on ? `「${eq.name}」を検索条件に表示します` : `「${eq.name}」を検索条件から外しました`);
+  const [busy, run] = useBusy();
+  const toggleFilter = async (eq: Equipment, on: boolean) => {
+    const res = await run(eq.id, () => saveEquipment({ ...eq, filterable: on, filterLabel: eq.filterLabel || `${eq.name}あり` }));
+    if (!res) return;
+    if (res.ok) toast.success(on ? `「${eq.name}」を検索条件に表示しました` : `「${eq.name}」を検索条件から外しました`);
     else toast.error('変更できませんでした', res.error);
   };
 
   const remove = async (eq: Equipment) => {
     const n = usage.get(eq.id) ?? 0;
-    const res = await confirmDialog({
+    await confirmDialog({
       title: `設備「${eq.name}」を削除しますか？`,
-      message: n ? `${n}室の設備情報からも削除されます。この操作は取り消せません。` : 'この操作は取り消せません。',
+      message: n ? `${n}室の設備情報からも消えます。元に戻せません。` : '元に戻せません。',
       confirmLabel: '削除する',
+      busyLabel: '削除しています…',
       danger: true,
+      onConfirm: async () => {
+        const r = await request(() => deleteEquipment(eq.id));
+        if (r.ok) toast.success('設備を削除しました', r.value ? `${r.value}室から削除` : undefined);
+        else toast.error('削除できませんでした', r.error);
+      },
     });
-    if (!res.confirmed) return;
-    const r = deleteEquipment(eq.id);
-    if (r.ok) toast.success('設備を削除しました', r.value ? `${r.value}室の設備情報を更新しました` : undefined);
-    else toast.error('削除できませんでした', r.error);
   };
 
   return (
     <div className="page">
       <AdminHeader
         title="設備マスタ"
-        desc="会議室に登録できる設備の種類を管理します。「検索条件に表示」をオンにした設備は、空室検索の設備条件で絞り込めます。"
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setParams({ new: '1' }, { replace: true })}>
             <Plus /> 設備を追加
@@ -70,7 +75,7 @@ export default function AdminEquipment() {
       />
       <div className="card">
         {list.length === 0 ? (
-          <Empty title="設備が登録されていません" />
+          <Empty title="設備はまだありません" />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -105,10 +110,16 @@ export default function AdminEquipment() {
                       </div>
                     </td>
                     <td>
-                      <label className="switch">
-                        <input type="checkbox" checked={eq.filterable} onChange={(e) => toggleFilter(eq, e.target.checked)} aria-label={`${eq.name}を検索条件に表示`} />
+                      <label className="switch" aria-busy={busy === eq.id}>
+                        <input
+                          type="checkbox"
+                          checked={eq.filterable}
+                          disabled={busy === eq.id}
+                          onChange={(e) => void toggleFilter(eq, e.target.checked)}
+                          aria-label={`${eq.name}を検索条件に表示`}
+                        />
                         <span className="switch-track" />
-                        <span className={`text-sm ${eq.filterable ? '' : 'muted'}`}>{eq.filterable ? `「${eq.filterLabel || eq.name}」` : '表示しない'}</span>
+                        <span className={`text-sm ${eq.filterable ? '' : 'muted'}`}>{busy === eq.id ? '保存中…' : eq.filterable ? `「${eq.filterLabel || eq.name}」` : '表示しない'}</span>
                       </label>
                     </td>
                     <td className="right num">
@@ -138,7 +149,7 @@ export default function AdminEquipment() {
         )}
         <div className="table-foot">
           <span>{list.length}種類・検索条件に表示 {list.filter((e) => e.filterable).length}種類</span>
-          <span>会議室ごとの設備は「<Link to="/admin/rooms">会議室マスタ</Link>」で設定します</span>
+          <span>会議室ごとの設備は「<Link to="/admin/rooms">会議室マスタ</Link>」で設定</span>
         </div>
       </div>
       {(creating || editing) && <EquipmentForm key={editing?.id ?? 'new'} initial={editing} onClose={close} />}
@@ -152,20 +163,25 @@ function EquipmentForm({ initial, onClose }: { initial?: Equipment; onClose: () 
   const [filterable, setFilterable] = useState(initial?.filterable ?? false);
   const [filterLabel, setFilterLabel] = useState(initial?.filterLabel ?? '');
   const [error, setError] = useState<string>();
+  const [saving, run] = useBusy();
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     const n = name.trim();
     if (!n) return setError('設備名を入力してください');
     if (n.length > 24) return setError('24文字以内で入力してください');
-    const res = saveEquipment({
-      id: initial?.id ?? newId('eq'),
-      name: n,
-      icon,
-      filterable,
-      filterLabel: filterLabel.trim() || (filterable ? `${n}あり` : undefined),
-      order: initial?.order ?? 0,
-    });
+    const res = await run('save', () =>
+      saveEquipment({
+        id: initial?.id ?? newId('eq'),
+        name: n,
+        icon,
+        filterable,
+        filterLabel: filterLabel.trim() || (filterable ? `${n}あり` : undefined),
+        order: initial?.order ?? 0,
+      }),
+    );
+    if (!res) return;
     if (!res.ok) return setError(res.error);
     toast.success(initial ? '設備を更新しました' : '設備を追加しました', n);
     onClose();
@@ -176,19 +192,19 @@ function EquipmentForm({ initial, onClose }: { initial?: Equipment; onClose: () 
       open
       persistent
       title={initial ? '設備を編集' : '設備を追加'}
-      onClose={onClose}
+      onClose={saving ? () => undefined : onClose}
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={!!saving}>
             キャンセル
           </button>
-          <button type="submit" form="eq-form" className="btn btn-primary">
+          <Button type="submit" form="eq-form" className="btn btn-primary" busy={!!saving} busyLabel={initial ? '保存しています…' : '追加しています…'}>
             {initial ? '保存する' : '追加する'}
-          </button>
+          </Button>
         </>
       }
     >
-      <form id="eq-form" className="form-stack" onSubmit={submit} noValidate>
+      <form id="eq-form" className="form-stack" onSubmit={(e) => void submit(e)} aria-busy={!!saving} noValidate>
         <Field label="設備名" required error={error} htmlFor="eq-name">
           <input id="eq-name" className="input" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="例: 書画カメラ" data-autofocus />
         </Field>
@@ -209,11 +225,11 @@ function EquipmentForm({ initial, onClose }: { initial?: Equipment; onClose: () 
           <label className="switch">
             <input type="checkbox" checked={filterable} onChange={(e) => setFilterable(e.target.checked)} />
             <span className="switch-track" />
-            <span className="text-sm">設備条件として検索画面に表示する</span>
+            <span className="text-sm">空室検索の設備条件に表示する</span>
           </label>
         </div>
         {filterable && (
-          <Field label="検索条件での表示名" help="空白の場合は「設備名＋あり」と表示します" htmlFor="eq-filter-label">
+          <Field label="検索条件での表示名" help="空欄なら「設備名＋あり」" htmlFor="eq-filter-label">
             <input id="eq-filter-label" className="input" value={filterLabel} maxLength={30} onChange={(e) => setFilterLabel(e.target.value)} placeholder={`${name.trim() || '設備名'}あり`} />
           </Field>
         )}

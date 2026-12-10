@@ -314,7 +314,7 @@ export function createReservations(payload: ReservationPayload, dates: string[],
   const s = get();
   const room = s.rooms.find((r) => r.id === payload.roomId);
   if (!room) return fail('会議室が見つかりません');
-  if (room.status !== 'active') return fail('この会議室は現在利用停止中です');
+  if (room.status !== 'active') return fail('この会議室は利用停止中です');
   const admin = isAdmin();
   const pending = room.requiresApproval && !admin;
   const now = new Date().toISOString();
@@ -351,7 +351,7 @@ export function createReservations(payload: ReservationPayload, dates: string[],
       createdBy: actorId(),
     });
   }
-  if (!created.length) return fail('予約できる日がありません（すべての日で重複しています）');
+  if (!created.length) return fail('予約できる日がありません（すべての日で予約が重なっています）');
 
   const first = created[0];
   const label = created.length > 1 ? `${describe(first)} ほか全${created.length}回` : describe(first);
@@ -565,7 +565,7 @@ export function deleteRoom(id: string): Result<null> {
   if (!room) return fail('会議室が見つかりません');
   const today = toDateStr(new Date());
   const future = s.reservations.filter((r) => r.roomId === id && r.date >= today && (r.status === 'confirmed' || r.status === 'pending'));
-  if (future.length) return fail(`今後の予約が${future.length}件あるため削除できません。先に「利用停止」に変更してください。`);
+  if (future.length) return fail(`今後の予約が${future.length}件あるため削除できません。利用停止にしてください。`);
   const favorites = Object.fromEntries(Object.entries(s.favorites).map(([u, list]) => [u, list.filter((x) => x !== id)]));
   set({
     rooms: s.rooms.filter((r) => r.id !== id),
@@ -699,7 +699,7 @@ export function addBlocks(input: BlockInput): Result<{ blocks: number; cancelled
     : s.reservations;
   const notifications = [
     ...affected.map((r) =>
-      makeNotification(r.organizerId, 'blocked', `予約がキャンセルされました: ${r.title}`, `${describe(r)} は${reason}キャンセルされました。お手数ですが別の会議室をご予約ください。`, `/reservations/${r.id}`),
+      makeNotification(r.organizerId, 'blocked', `予約がキャンセルされました: ${r.title}`, `${describe(r)} は${reason}キャンセルされました。別の会議室を予約してください。`, `/reservations/${r.id}`),
     ),
     ...s.notifications,
   ];

@@ -28,12 +28,12 @@ export function FloorMap({ items, sites }: { items: FacilityItem[]; sites: Site[
           <span className="fp-sw busy" /> 使用中
         </span>
         <span className="legend-item">
-          <span className="fp-sw blocked" /> 利用停止・メンテナンス
+          <span className="fp-sw blocked" /> 利用停止
         </span>
         <span className="legend-item">
           <span className="fp-sw fixed" /> 共用部
         </span>
-        <span className="muted">会議室をクリックすると詳細を表示します</span>
+        <span className="muted">クリックで詳細</span>
       </div>
       {groups.map(({ site, items: siteItems }) => {
         const floors = [...new Set(siteItems.map((x) => x.room.floor))].sort((a, b) => b - a);

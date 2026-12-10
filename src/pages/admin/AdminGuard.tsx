@@ -12,7 +12,7 @@ export function AdminGuard() {
           <div className="empty" style={{ padding: '60px 20px' }}>
             <ShieldAlert aria-hidden="true" />
             <div className="empty-title">このページは管理者のみ利用できます</div>
-            <div className="text-sm">右上の利用者メニュー「利用者を切り替える」から管理者を選択してください。</div>
+            <div className="text-sm">右上のメニューから管理者に切り替えてください。</div>
           </div>
         </div>
       </div>

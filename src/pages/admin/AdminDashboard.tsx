@@ -61,7 +61,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="page">
-      <AdminHeader title="ダッシュボード" desc={`${formatDateLong(today)} 時点の全拠点の状況です。`} />
+      <AdminHeader title="ダッシュボード" desc={`${formatDateLong(today)} 時点`} />
 
       <div className="stat-grid">
         <Kpi icon={<DoorOpen />} label="会議室数" value={active.length} unit="室" sub={`全${sites.length}拠点${rooms.length > active.length ? `（利用停止 ${rooms.length - active.length}室）` : ''}`} />
@@ -117,7 +117,7 @@ export default function AdminDashboard() {
 
         <ChartCard
           title={`会議室種別の予約件数（${formatMonth(month)}）`}
-          sub={`今月の予約 合計 ${typeTotal.toLocaleString('ja-JP')}件（月末までの予約を含む）`}
+          sub={`合計 ${typeTotal.toLocaleString('ja-JP')}件（月末までの予約を含む）`}
           table={
             <table className="table table-compact">
               <thead>
@@ -170,7 +170,7 @@ export default function AdminDashboard() {
             一覧を見る <ChevronRight />
           </Link>
         </div>
-        {pending.length === 0 ? <div className="card-body muted text-sm">承認待ちの予約はありません。</div> : <PendingTable items={pending.slice(0, 5)} compact />}
+        {pending.length === 0 ? <div className="card-body muted text-sm">承認待ちの予約はありません</div> : <PendingTable items={pending.slice(0, 5)} compact />}
       </section>
 
       <div className="report-grid" style={{ marginTop: 16 }}>

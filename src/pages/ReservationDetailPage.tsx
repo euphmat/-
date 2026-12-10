@@ -34,9 +34,8 @@ export function ReservationDetailPage() {
         <Breadcrumb items={[{ label: '予約の確認・変更', to: '/reservations' }, { label: '予約の詳細' }]} />
         <div className="card">
           <Empty icon={<CalendarX2 />} title="予約が見つかりません">
-            <p className="text-sm">削除されたか、URL が正しくない可能性があります。</p>
             <Link to="/reservations" className="btn btn-primary btn-sm" style={{ marginTop: 8 }}>
-              予約の一覧へ戻る
+              予約一覧へ
             </Link>
           </Empty>
         </div>
@@ -83,7 +82,7 @@ export function ReservationDetailPage() {
         <div className="stack" style={{ gap: 16 }}>
           {room && (
             <section className="card" aria-label="会議室">
-              <RoomImage room={room} className="detail-room-img" />
+              <RoomImage room={room} className="detail-room-img" sizes="360px" />
               <div className="card-body">
                 <div className="muted text-xs">{site?.name}</div>
                 <h2 className="detail-room-name">
