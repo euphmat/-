@@ -1,0 +1,90 @@
+:root {
+  /* ブランド（青） */
+  --c-brand-900: #062c63;
+  --c-brand-800: #083a80;
+  --c-brand-700: #0b4ea2;
+  --c-brand-600: #0d5bbf;
+  --c-brand-500: #1f6fd6;
+  --c-brand-400: #4a8de3;
+  --c-brand-300: #8db6ee;
+  --c-brand-200: #c4dbf8;
+  --c-brand-100: #e3eefc;
+  --c-brand-50: #f2f7fe;
+
+  /* ニュートラル */
+  --c-gray-900: #111827;
+  --c-gray-800: #1f2937;
+  --c-gray-700: #374151;
+  --c-gray-600: #4b5563;
+  --c-gray-500: #6b7280;
+  --c-gray-400: #9ca3af;
+  --c-gray-300: #d1d5db;
+  --c-gray-200: #e5e7eb;
+  --c-gray-150: #eceef2;
+  --c-gray-100: #f3f4f6;
+  --c-gray-50: #f9fafb;
+
+  --c-bg: #f3f5f9;
+  --c-surface: #ffffff;
+  --c-surface-2: #f7f9fc;
+  --c-border: #e1e6ee;
+  --c-border-strong: #cdd5e1;
+  --c-text: #1c2533;
+  --c-text-2: #4a5568;
+  --c-text-3: #6b7689;
+  --c-text-inverse: #ffffff;
+
+  /* 状態色 */
+  --c-success-700: #13764a;
+  --c-success-600: #1a8a58;
+  --c-success-100: #dcf3e7;
+  --c-success-50: #effaf4;
+  --c-warning-700: #a75400;
+  --c-warning-600: #c96a00;
+  --c-warning-100: #fdecd3;
+  --c-warning-50: #fff7ec;
+  --c-danger-700: #b42318;
+  --c-danger-600: #d92d20;
+  --c-danger-100: #fde3e1;
+  --c-danger-50: #fff3f2;
+  --c-info-700: #0b4ea2;
+  --c-info-100: #e3eefc;
+
+  /* 予約ブロックの色（凡例と共通） */
+  --ev-mine-bg: #b9d3f7;
+  --ev-mine-border: #2f6fd0;
+  --ev-mine-text: #0a3270;
+  --ev-other-bg: #dce8f9;
+  --ev-other-border: #8fb2e6;
+  --ev-other-text: #1d4a8a;
+  --ev-pending-bg: #fbdde2;
+  --ev-pending-border: #e58a9a;
+  --ev-pending-text: #9b1c35;
+  --ev-block-bg: #e3e6eb;
+  --ev-block-border: #b8bfca;
+  --ev-block-text: #4b5563;
+  --ev-free-bg: #dcf3e7;
+  --ev-free-text: #13764a;
+  --now-line: #e0353b;
+
+  /* 形状 */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 6px 16px -4px rgba(16, 24, 40, 0.12), 0 2px 6px -2px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 20px 40px -12px rgba(16, 24, 40, 0.25);
+  --focus-ring: 0 0 0 3px rgba(31, 111, 214, 0.35);
+
+  /* レイアウト */
+  --header-h: 60px;
+  --sidebar-w: 236px;
+  --content-max: 1480px;
+
+  --font-sans: 'Noto Sans JP Variable', 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+  --font-num: 'Inter', 'Segoe UI', 'Helvetica Neue', 'Noto Sans JP Variable', sans-serif;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
