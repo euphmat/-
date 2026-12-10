@@ -73,13 +73,13 @@ E2E テストは時刻を 2026/12/10（木）10:30 に固定して実行する�
 
 ## GitHub Pages への公開
 
-`main` ブランチに push すると、GitHub Actions（`.github/workflows/deploy.yml`）がテスト・ビルドを行い GitHub Pages に公開します。
+`main` ブランチに push すると、GitHub Actions（`.github/workflows/deploy.yml`）がテスト・ビルドを行い、
+ビルド結果を `gh-pages` ブランチに置きます。GitHub Pages はこのブランチを公開します。
 
-1. リポジトリの **Settings → Pages** を開く
-2. **Build and deployment → Source** を **GitHub Actions** にする
-3. `main` に push する（または Actions タブから「Deploy to GitHub Pages」を手動実行）
-
-公開先は `https://<ユーザー名>.github.io/<リポジトリ名>/` です。アセットは相対パスで出力しているため、リポジトリ名を変えても設定の変更は不要です。
+- 公開先: `https://<ユーザー名>.github.io/<リポジトリ名>/`（このリポジトリは https://euphmat.github.io/-/ ）
+- Pages の設定: **Settings → Pages → Build and deployment** で **Deploy from a branch**、ブランチ `gh-pages`・フォルダ `/ (root)`
+  （`gh-pages` ブランチを初めて push したときに自動で設定されます）
+- アセットは相対パスで出力しているため、リポジトリ名を変えても設定の変更は不要です
 
 `.github/workflows/ci.yml` では、push と Pull Request ごとに Lint・単体テスト・E2E テストを実行します。
 
