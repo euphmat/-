@@ -180,7 +180,7 @@ export const DEPARTMENTS: Department[] = [
 
 /** 架空のサンプル利用者 */
 const USER_SEEDS: Array<[string, string, string, string, string, User['role']]> = [
-  ['u01', '森田 啓介', 'モリタ ケイスケ', 'd-soumu', 'keisuke.morita', 'admin'],
+  ['u01', '松本 秀一郎', 'マツモト シュウイチロウ', 'd-soumu', 'shuichiro.matsumoto', 'admin'],
   ['u02', '佐藤 花子', 'サトウ ハナコ', 'd-eigyo1', 'hanako.sato', 'user'],
   ['u03', '高橋 健太', 'タカハシ ケンタ', 'd-joho', 'kenta.takahashi', 'admin'],
   ['u04', '田中 美咲', 'タナカ ミサキ', 'd-jinji', 'misaki.tanaka', 'user'],

@@ -41,7 +41,7 @@ describe('reservationToIcs', () => {
     createdAt: '2026-12-01T00:00:00.000Z',
     createdBy: 'u01',
   };
-  const ics = reservationToIcs(r, { location: '東京本社 会議室A', organizer: '森田 啓介' }, new Date(Date.UTC(2026, 11, 1)));
+  const ics = reservationToIcs(r, { location: '東京本社 会議室A', organizer: '松本 秀一郎' }, new Date(Date.UTC(2026, 11, 1)));
 
   it('produces a CRLF-terminated VEVENT with UTC times', () => {
     const start = new Date(2026, 11, 10, 10, 0).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');

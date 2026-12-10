@@ -53,6 +53,29 @@ describe('migrateLegacyNames', () => {
     expect(res.data.settings.orgName).toBe('本社');
   });
 
+  it('renames the old default user saved by an earlier version', () => {
+    const data = generateDemoData(now);
+    const OLD = '森田 啓介';
+    const legacy = {
+      ...data,
+      users: data.users.map((u) => (u.id === 'u01' ? { ...u, name: OLD, kana: 'モリタ ケイスケ', email: 'keisuke.morita@example.com' } : u)),
+      notifications: [{ ...data.notifications[0], body: `${OLD} さんが予約を変更しました` }, ...data.notifications.slice(1)],
+    };
+    const res = migrateLegacyNames(legacy);
+    expect(res.keys).toEqual(expect.arrayContaining(['users', 'notifications', 'logs']));
+    const u01 = res.data.users.find((u) => u.id === 'u01')!;
+    expect(u01).toMatchObject({ name: '松本 秀一郎', kana: 'マツモト シュウイチロウ', email: 'shuichiro.matsumoto@example.com' });
+    expect(res.data.notifications[0].body).toBe('松本 秀一郎 さんが予約を変更しました');
+    expect(res.data.users.filter((u) => u.id !== 'u01')).toEqual(legacy.users.filter((u) => u.id !== 'u01'));
+  });
+
+  it('keeps a default user name that an administrator changed', () => {
+    const data = generateDemoData(now);
+    const custom = { ...data, users: data.users.map((u) => (u.id === 'u01' ? { ...u, name: '山田 一郎' } : u)) };
+    const res = migrateLegacyNames(custom);
+    expect(res.keys).toEqual([]);
+  });
+
   it('keeps a system name that an administrator chose', () => {
     const data = generateDemoData(now);
     const custom = { ...data, settings: { ...data.settings, systemName: '会議室・設備予約' } };

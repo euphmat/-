@@ -5,7 +5,7 @@ export const NOW = '2026-12-10T10:30:00+09:00';
 export const TODAY = '2026-12-10';
 export const TOMORROW = '2026-12-11';
 
-export const ADMIN = { id: 'u01', name: '森田 啓介' };
+export const ADMIN = { id: 'u01', name: '松本 秀一郎' };
 export const GENERAL = { id: 'u02', name: '佐藤 花子' };
 
 /**

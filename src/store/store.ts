@@ -16,7 +16,7 @@ import type {
   Settings,
   User,
 } from '../domain/types';
-import { DEFAULT_SETTINGS, DEFAULT_USER_ID } from '../data/masters';
+import { DEFAULT_SETTINGS, DEFAULT_USER_ID, USERS } from '../data/masters';
 import { groupByMonth, loadData, probeStorage, saveAll, saveData, SIMPLE_KEYS, type SimpleKey, type StorageMode } from '../data/persistence';
 import { generateDemoData, SCHEMA_VERSION } from '../data/seed';
 
@@ -122,6 +122,9 @@ function normalize(data: AppData): AppData {
   };
 }
 
+/** 以前の初期ユーザー（u01）の名前。この名前のまま保存されているデータは現在の名前に置き換える */
+const LEGACY_DEFAULT_USER = { name: '森田 啓介', kana: 'モリタ ケイスケ', email: 'keisuke.morita@example.com' };
+
 /** 以前の既定のシステム名（この名前のまま保存されているデータは現在の既定名に置き換える） */
 const LEGACY_SYSTEM_NAME = '会議室予約システム';
 
@@ -145,6 +148,30 @@ export function migrateLegacyNames(data: AppData): { data: AppData; keys: Simple
     }
     next = { ...next, meta: { ...next.meta, orgNameApplied: true } };
     keys.push('meta');
+  }
+  // 初期ユーザーの名前の変更（管理者が名前を変えていた場合はそのまま残す）
+  const legacyUser = data.users.find((u) => u.id === DEFAULT_USER_ID && u.name === LEGACY_DEFAULT_USER.name);
+  const currentUser = USERS.find((u) => u.id === DEFAULT_USER_ID);
+  if (legacyUser && currentUser) {
+    const rename = (text: string) => text.replaceAll(LEGACY_DEFAULT_USER.name, currentUser.name);
+    next = {
+      ...next,
+      users: next.users.map((u) =>
+        u === legacyUser
+          ? {
+              ...u,
+              name: currentUser.name,
+              kana: u.kana === LEGACY_DEFAULT_USER.kana ? currentUser.kana : u.kana,
+              email: u.email === LEGACY_DEFAULT_USER.email ? currentUser.email : u.email,
+            }
+          : u,
+      ),
+      notifications: next.notifications.map((n) => (n.title.includes(LEGACY_DEFAULT_USER.name) || n.body.includes(LEGACY_DEFAULT_USER.name) ? { ...n, title: rename(n.title), body: rename(n.body) } : n)),
+      logs: next.logs.map((l) =>
+        l.target.includes(LEGACY_DEFAULT_USER.name) || l.detail?.includes(LEGACY_DEFAULT_USER.name) ? { ...l, target: rename(l.target), detail: l.detail && rename(l.detail) } : l,
+      ),
+    };
+    keys.push('users', 'notifications', 'logs');
   }
   const legacyNoticeTitle = `${LEGACY_SYSTEM_NAME}をリニューアルしました`;
   if (data.notices.some((n) => n.title === legacyNoticeTitle)) {
