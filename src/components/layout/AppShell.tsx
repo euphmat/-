@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Outlet, useLocation } from 'react-router';
-import { ConfirmHost } from '../ui/ConfirmHost';
-import { ToastRegion } from '../ui/ToastRegion';
-import { Header } from './Header';
-import { Sidebar } from './Sidebar';
-import { TopProgress } from './TopProgress';
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Outlet, useLocation } from "react-router";
+import { useSimulatedLoad } from "../../store/network";
+import { ConfirmHost } from "../ui/ConfirmHost";
+import { ToastRegion } from "../ui/ToastRegion";
+import { Header } from "./Header";
+import { Sidebar } from "./Sidebar";
+import { TopProgress } from "./TopProgress";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -14,19 +15,55 @@ function ScrollToTop() {
   return null;
 }
 
-const NARROW_QUERY = '(max-width: 1024px)';
-const COLLAPSED_KEY = 'mrs.sidebarCollapsed';
+/**
+ * 読み込み中にする単位。空室検索は結果の仮表示が別にあるので除く。
+ * お知らせは一覧と記事を同じ画面として扱う（開くと記事の URL に切り替わるため）。
+ */
+function pageKey(pathname: string): string | null {
+  if (pathname === '/search') return null;
+  if (pathname.startsWith('/notices')) return '/notices';
+  return pathname;
+}
+
+/** 画面を切り替えたときに短く出す読み込み中の仮表示 */
+function PageOutlet() {
+  const { pathname } = useLocation();
+  const loading = useSimulatedLoad(pageKey(pathname));
+  if (!loading) return <Outlet />;
+  return (
+    <div className="page page-loading" role="status" aria-label="読み込み中">
+      <span className="skeleton" style={{ width: 180, height: 12 }} />
+      <span
+        className="skeleton"
+        style={{ width: 280, height: 26, marginTop: 14 }}
+      />
+      <span
+        className="skeleton"
+        style={{ width: 420, maxWidth: "100%", height: 14, marginTop: 10 }}
+      />
+      <div className="page-loading-grid">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="skeleton" style={{ height: 92 }} />
+        ))}
+      </div>
+      <span className="skeleton" style={{ height: 280, marginTop: 16 }} />
+    </div>
+  );
+}
+
+const NARROW_QUERY = "(max-width: 1024px)";
+const COLLAPSED_KEY = "mrs.sidebarCollapsed";
 
 function subscribeNarrow(cb: () => void) {
   const mq = window.matchMedia(NARROW_QUERY);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
 }
 const isNarrow = () => window.matchMedia(NARROW_QUERY).matches;
 
 function readCollapsed() {
   try {
-    return localStorage.getItem(COLLAPSED_KEY) === '1';
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
   } catch {
     return false;
   }
@@ -47,7 +84,7 @@ export function AppShell() {
     }
     setCollapsed((v) => {
       try {
-        localStorage.setItem(COLLAPSED_KEY, v ? '0' : '1');
+        localStorage.setItem(COLLAPSED_KEY, v ? "0" : "1");
       } catch {
         /* 保存できなくても開閉はできる */
       }
@@ -74,9 +111,14 @@ export function AppShell() {
         <div className="sidebar-col">
           <Sidebar open={drawer} onNavigate={() => setDrawer(false)} />
         </div>
-        <div className="sidebar-backdrop" data-open={drawer} onClick={() => setDrawer(false)} aria-hidden="true" />
+        <div
+          className="sidebar-backdrop"
+          data-open={drawer}
+          onClick={() => setDrawer(false)}
+          aria-hidden="true"
+        />
         <main className="main" id="main" tabIndex={-1}>
-          <Outlet />
+          <PageOutlet />
         </main>
       </div>
       <ToastRegion />

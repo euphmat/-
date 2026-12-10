@@ -1307,3 +1307,58 @@
   opacity: 0.25;
   cursor: not-allowed;
 }
+
+/* 画面切り替え時の仮表示 */
+.page-loading {
+  display: flex;
+  flex-direction: column;
+}
+.page-loading-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+}
+.modal-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 240px;
+  color: var(--c-gray-500);
+  font-size: 13px;
+}
+.modal-loading .spinner-md,
+.cal-loading .spinner-md {
+  border-color: var(--c-brand-100);
+  border-top-color: var(--c-brand-600);
+}
+/* カレンダーの読み込み中: 前の表示を薄くして上に案内を重ねる */
+.cal-body {
+  position: relative;
+}
+.cal-body[aria-busy='true'] > :not(.cal-loading) {
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.cal-loading {
+  position: absolute;
+  z-index: 5;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  font-size: 13px;
+  color: var(--c-gray-700);
+}
+/* 背景が灰色なので、画面全体の仮表示は少し濃くする */
+.page-loading .skeleton {
+  background-image: linear-gradient(90deg, var(--c-gray-200) 25%, var(--c-gray-150) 37%, var(--c-gray-200) 63%);
+}
